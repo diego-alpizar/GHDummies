@@ -1,0 +1,18 @@
+# Resultados de compilacion
+bin/
+obj/
+
+# Editores
+.vs/
+.vscode/
+*.user
+
+# Secretos: la API key de Anthropic NUNCA va a git
+.env
+*.env
+secrets.json
+apikey.txt
+
+# Windows
+Thumbs.db
+desktop.ini

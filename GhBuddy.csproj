@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Proyecto del plugin GH Buddy.
+    - Rhino 8 corre sobre .NET 8, por eso usamos net8.0-windows.
+    - No usamos paquetes NuGet: referenciamos las DLLs que ya vienen con Rhino 8.
+    - El resultado es un archivo .gha (un .dll con otra extension) en bin\Debug\net8.0-windows\
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <TargetExt>.gha</TargetExt>
+    <AssemblyName>GhBuddy</AssemblyName>
+    <RootNamespace>GhBuddy</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <!-- Carpeta de instalacion de Rhino 8 (cambiala si Rhino esta en otro lugar) -->
+    <RhinoDir>C:\Program Files\Rhino 8</RhinoDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Private=false: NO copiar estas DLLs a bin, Rhino ya las tiene cargadas -->
+    <Reference Include="RhinoCommon">
+      <HintPath>$(RhinoDir)\System\RhinoCommon.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Grasshopper">
+      <HintPath>$(RhinoDir)\Plug-ins\Grasshopper\Grasshopper.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GH_IO">
+      <HintPath>$(RhinoDir)\Plug-ins\Grasshopper\GH_IO.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>
