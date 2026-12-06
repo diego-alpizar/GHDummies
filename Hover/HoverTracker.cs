@@ -26,8 +26,29 @@ namespace GhBuddy.Hover
         // El input u output concreto. Para un param suelto es el mismo Owner.
         public IGH_Param Param;
 
-        // Rectangulo de lo detectado, en coordenadas del canvas (para dibujarlo).
+        // Rectangulo de lo detectado en el momento de detectarlo (coordenadas del canvas).
+        // Para dibujar usa LiveBounds(), que sigue al componente si lo mueves.
         public RectangleF Bounds;
+
+        // Rectangulo ACTUAL: se recalcula cada vez, asi sigue al componente mientras lo arrastras.
+        public RectangleF LiveBounds()
+        {
+            if (Owner?.Attributes == null) return Bounds;
+
+            if (Kind == HoverKind.Component)
+                return Owner.Attributes.Bounds;
+
+            if (IsFloatingParam)
+            {
+                // Param suelto: el rectangulo es el circulito (grip) de la izquierda o derecha.
+                IGH_Attributes att = Owner.Attributes;
+                PointF grip = Kind == HoverKind.Input ? att.InputGrip : att.OutputGrip;
+                return new RectangleF(grip.X - Bounds.Width / 2, grip.Y - Bounds.Height / 2, Bounds.Width, Bounds.Height);
+            }
+
+            // Input/output de un componente: su propia zona.
+            return Param?.Attributes != null ? Param.Attributes.Bounds : Bounds;
+        }
 
         public static readonly HoverInfo Nothing = new HoverInfo();
 
@@ -253,7 +274,7 @@ namespace GhBuddy.Hover
             // 1) Rectangulo en coordenadas del canvas (se mueve y escala con el zoom).
             using (var pen = new Pen(Color.FromArgb(220, 0, 140, 255), 2f))
             {
-                RectangleF r = info.Bounds;
+                RectangleF r = info.LiveBounds();
                 g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
             }
 

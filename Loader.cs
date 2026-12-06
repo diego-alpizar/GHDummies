@@ -1,6 +1,8 @@
 using Grasshopper;
 using Grasshopper.Kernel;
+using Grasshopper.GUI.Canvas;
 using GhBuddy.Hover;
+using GhBuddy.Preview;
 using Rhino;
 
 namespace GhBuddy
@@ -15,14 +17,21 @@ namespace GhBuddy
 
             // Normalmente el canvas todavia no existe cuando cargamos:
             // nos avisan cuando se cree.
-            Instances.CanvasCreated += canvas => HoverTracker.Attach(canvas);
+            Instances.CanvasCreated += AttachToCanvas;
 
             // Por si el canvas ya existia.
             if (Instances.ActiveCanvas != null)
-                HoverTracker.Attach(Instances.ActiveCanvas);
+                AttachToCanvas(Instances.ActiveCanvas);
 
             // Proceed = "sigue cargando el plugin normalmente".
             return GH_LoadingInstruction.Proceed;
+        }
+
+        // Conecta todas las partes del plugin al canvas.
+        private static void AttachToCanvas(GH_Canvas canvas)
+        {
+            HoverTracker.Attach(canvas);      // fase 1: que hay bajo el cursor
+            PreviewController.Attach(canvas); // fase 2: ventanita con el clip
         }
     }
 }

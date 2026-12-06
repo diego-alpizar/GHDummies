@@ -36,4 +36,11 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Copiar los clips (PNG) junto al .gha al compilar: bin\...\clips\<clave>\frame_000.png -->
+    <None Update="clips\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- El script de Python no forma parte del plugin -->
+    <None Remove="scripts\**" />
+  </ItemGroup>
+
 </Project>
