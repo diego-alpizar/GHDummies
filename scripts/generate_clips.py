@@ -486,9 +486,6 @@ def set_camera(view, kind, bbox):
     c = bbox.Center
     if kind == "front":
         direction = rg.Vector3d(4, -22, 9)
-        # La vista de frente cortaba los lados (ej. Series): darle mas aire en X.
-        mn, mx = bbox.Min, bbox.Max
-        bbox = rg.BoundingBox(mn.X - 1.5, mn.Y, mn.Z, mx.X + 1.5, mx.Y, mx.Z)
     elif kind == "top":
         direction = rg.Vector3d(0, -6, 24)
     else:
