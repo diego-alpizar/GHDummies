@@ -1,6 +1,6 @@
 #! python3
 """
-Generador de clips para GH Buddy.
+Generador de clips para GHDummies.
 
 Que hace:
   Para cada clip, dibuja geometria en Rhino cuadro por cuadro, captura la vista
@@ -591,14 +591,14 @@ def make_clip(view, key, func, camera, root):
 
 def main():
     if sc.doc.Objects.Count > 0:
-        print("GH Buddy: este archivo ya tiene geometria. Abre un archivo NUEVO y vacio (File > New) y vuelve a correr el script.")
+        print("GHDummies: este archivo ya tiene geometria. Abre un archivo NUEVO y vacio (File > New) y vuelve a correr el script.")
         return
 
     root = clips_folder()
     if not root:
-        print("GH Buddy: no se eligio carpeta. Cancelado.")
+        print("GHDummies: no se eligio carpeta. Cancelado.")
         return
-    print("GH Buddy: guardando clips en " + root)
+    print("GHDummies: guardando clips en " + root)
 
     view = setup_view()
     done, failed = 0, []
@@ -615,9 +615,9 @@ def main():
         Rhino.RhinoApp.Wait()  # deja respirar a Rhino entre clips
 
     sc.doc.Views.Redraw()
-    print("GH Buddy: Listo. %d clips generados." % done)
+    print("GHDummies: Listo. %d clips generados." % done)
     if failed:
-        print("GH Buddy: fallaron: " + ", ".join(failed))
+        print("GHDummies: fallaron: " + ", ".join(failed))
 
 
 main()

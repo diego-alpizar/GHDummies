@@ -1,0 +1,80 @@
+{
+  "_ayuda": [
+    "Lista curada de sugerencias de GHDummies. Se puede editar sin recompilar (basta reiniciar Rhino),",
+    "pero hay que copiarla tambien a bin/Debug/net8.0-windows/data/ o volver a compilar.",
+    "Clave = nombre del param o componente del canvas (ej. 'Point').",
+    "  out = sugerencias al pasar sobre su OUTPUT (componentes que reciben sus datos).",
+    "  in  = sugerencias al pasar sobre su INPUT (componentes que le dan datos).",
+    "Cada sugerencia: name = nombre exacto en Grasshopper, category = pestana (para no confundir",
+    "componentes con el mismo nombre), input/output = a que entrada/salida se conecta (NickName o nombre).",
+    "Si input/output no existe, se usa el primero."
+  ],
+
+  "Point": {
+    "out": [
+      { "name": "Line",     "category": "Curve", "input": "A" },
+      { "name": "PolyLine", "category": "Curve", "input": "V" },
+      { "name": "Voronoi",  "category": "Mesh",  "input": "P" }
+    ],
+    "in": [
+      { "name": "Construct Point", "category": "Vector", "output": "Pt" }
+    ]
+  },
+
+  "Curve": {
+    "out": [
+      { "name": "Loft",         "category": "Surface", "input": "C" },
+      { "name": "Divide Curve", "category": "Curve",   "input": "C" },
+      { "name": "Extrude",      "category": "Surface", "input": "B" }
+    ],
+    "in": [
+      { "name": "Line",   "category": "Curve", "output": "L" },
+      { "name": "Circle", "category": "Curve", "output": "C" }
+    ]
+  },
+
+  "Surface": {
+    "out": [
+      { "name": "Divide Surface", "category": "Surface", "input": "S" },
+      { "name": "Offset Surface", "category": "Surface", "input": "S" },
+      { "name": "Mesh Surface",   "category": "Mesh",    "input": "S" }
+    ],
+    "in": [
+      { "name": "Loft",          "category": "Surface", "output": "L" },
+      { "name": "Plane Surface", "category": "Surface", "output": "P" }
+    ]
+  },
+
+  "Mesh": {
+    "out": [
+      { "name": "Weld Mesh",        "category": "Mesh", "input": "M" },
+      { "name": "Smooth Mesh",      "category": "Mesh", "input": "M" },
+      { "name": "Deconstruct Mesh", "category": "Mesh", "input": "M" }
+    ],
+    "in": [
+      { "name": "Mesh Surface", "category": "Mesh", "output": "M" }
+    ]
+  },
+
+  "Number": {
+    "out": [
+      { "name": "Series",         "category": "Sets",  "input": "N" },
+      { "name": "Range",          "category": "Sets",  "input": "D" },
+      { "name": "Multiplication", "category": "Maths", "input": "A" }
+    ],
+    "in": [
+      { "name": "Number Slider", "category": "Params" }
+    ]
+  },
+
+  "Integer": {
+    "out": [
+      { "name": "Series", "category": "Sets", "input": "C" },
+      { "name": "Range",  "category": "Sets", "input": "N" },
+      { "name": "Random", "category": "Sets", "input": "N" }
+    ],
+    "in": [
+      { "name": "Number Slider", "category": "Params" }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ namespace GhBuddy
     // Grasshopper necesita exactamente una clase asi en cada .gha.
     public class GhBuddyInfo : GH_AssemblyInfo
     {
-        public override string Name => "GH Buddy";
+        public override string Name => "GHDummies";
 
         public override Bitmap Icon => null;
 
@@ -22,6 +22,6 @@ namespace GhBuddy
 
         public override string AuthorContact => "https://github.com/diego-alpizar";
 
-        public override string Version => "0.1.0";
+        public override string Version => "0.3.0";
     }
 }

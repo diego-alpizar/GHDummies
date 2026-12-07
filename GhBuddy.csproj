@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Proyecto del plugin GH Buddy.
+    Proyecto del plugin GHDummies.
     - Rhino 8 corre sobre .NET 8, por eso usamos net8.0-windows.
     - No usamos paquetes NuGet: referenciamos las DLLs que ya vienen con Rhino 8.
     - El resultado es un archivo .gha (un .dll con otra extension) en bin\Debug\net8.0-windows\
@@ -15,7 +15,7 @@
     <RootNamespace>GhBuddy</RootNamespace>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.3.0</Version>
     <!-- Carpeta de instalacion de Rhino 8 (cambiala si Rhino esta en otro lugar) -->
     <RhinoDir>C:\Program Files\Rhino 8</RhinoDir>
   </PropertyGroup>
@@ -39,6 +39,8 @@
   <ItemGroup>
     <!-- Copiar los clips (PNG) junto al .gha al compilar: bin\...\clips\<clave>\frame_000.png -->
     <None Update="clips\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Copiar la lista de sugerencias junto al .gha: bin\...\data\suggestions.json -->
+    <None Update="data\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- El script de Python no forma parte del plugin -->
     <None Remove="scripts\**" />
   </ItemGroup>

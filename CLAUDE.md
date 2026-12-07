@@ -1,4 +1,4 @@
-# CLAUDE.md — GH Buddy (nombre provisional)
+# CLAUDE.md — GHDummies
 
 Plugin de Grasshopper "for dummies" para la materia **Computational Design with Grasshopper** del Master in AI for Architecture and Business Innovation (IAAC Barcelona).
 Equipo: **Diego y Álvaro**. Entrega final: **miércoles 9 de diciembre de 2026**.
@@ -92,7 +92,7 @@ GhBuddy/
 │  └─ ClipLibrary.cs         // mapea "Curve", "Curve:out:C", etc. a la carpeta de frames
 ├─ Suggest/
 │  ├─ SuggestionData.cs      // lee data/suggestions.json
-│  ├─ GhostRenderer.cs       // dibuja las sugerencias semitransparentes (CanvasPostPaintObjects)
+│  ├─ SuggestionController.cs // dibuja las sugerencias semitransparentes, hover → clip, clic → GhostPlacer
 │  └─ GhostPlacer.cs         // al hacer clic: crea el componente, lo coloca y conecta (AddSource)
 ├─ Errors/
 │  ├─ ErrorContext.cs        // junta mensajes, conexiones, tipos y estructura del árbol
@@ -142,7 +142,7 @@ GhBuddy/
 
 | Fase | Entregable | Cuándo |
 |---|---|---|
-| 0 | Plugin vacío que carga y escribe "GH Buddy cargado" en la línea de comandos de Rhino | Domingo en la noche |
+| 0 | Plugin vacío que carga y escribe "GHDummies cargado" en la línea de comandos de Rhino | Domingo en la noche |
 | 1 | `HoverTracker`: muestra en pantalla qué hay bajo el cursor (componente, input u output) | Lunes |
 | 2 | `ClipPopup` + `ClipLibrary` + script generador de clips (sección 7) | Lunes |
 | 3 | Sugerencias semitransparentes, con clip al pasar el cursor y conexión automática al hacer clic | Martes |

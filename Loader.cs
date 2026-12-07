@@ -3,6 +3,7 @@ using Grasshopper.Kernel;
 using Grasshopper.GUI.Canvas;
 using GhBuddy.Hover;
 using GhBuddy.Preview;
+using GhBuddy.Suggest;
 using Rhino;
 
 namespace GhBuddy
@@ -13,7 +14,7 @@ namespace GhBuddy
     {
         public override GH_LoadingInstruction PriorityLoad()
         {
-            RhinoApp.WriteLine("GH Buddy cargado");
+            RhinoApp.WriteLine("GHDummies cargado");
 
             // Normalmente el canvas todavia no existe cuando cargamos:
             // nos avisan cuando se cree.
@@ -32,6 +33,7 @@ namespace GhBuddy
         {
             HoverTracker.Attach(canvas);      // fase 1: que hay bajo el cursor
             PreviewController.Attach(canvas); // fase 2: ventanita con el clip
+            SuggestionController.Attach(canvas); // fase 3: sugerencias semitransparentes
         }
     }
 }

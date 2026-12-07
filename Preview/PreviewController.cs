@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using Grasshopper.GUI.Canvas;
 using GhBuddy.Hover;
+using GhBuddy.Suggest;
 
 namespace GhBuddy.Preview
 {
@@ -34,6 +35,10 @@ namespace GhBuddy.Preview
 
         private static void OnHoverChanged(HoverInfo info)
         {
+            // Fase 3: si el cursor esta sobre una sugerencia, la ventanita muestra SU clip:
+            // no la escondemos aunque debajo haya otro componente.
+            if (SuggestionController.IsCursorOverGhost()) return;
+
             _delay.Stop();
             HidePopup();
 
@@ -48,6 +53,7 @@ namespace GhBuddy.Preview
 
             HoverInfo info = HoverTracker.Current;
             if (info.Kind != HoverKind.Component) return;
+            if (SuggestionController.IsCursorOverGhost()) return;
 
             // Si el usuario esta arrastrando algo, no mostrar nada.
             if (Control.MouseButtons != MouseButtons.None) return;
