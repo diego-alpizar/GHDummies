@@ -2,15 +2,16 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ==========================================
-echo   GHDummies - Subir clips (Alvaro)
+echo   GHDummies - Subir cambios de Alvaro
 echo ==========================================
 echo.
 echo 1/3 Bajando lo ultimo de Diego...
 git pull || goto error
 echo.
-echo 2/3 Preparando SOLO scripts/ y clips/...
-git add scripts clips
-git diff --cached --quiet && (echo No hay cambios nuevos en scripts/ ni clips/. Nada que subir. & pause & exit /b)
+echo 2/3 Preparando SOLO scripts/, clips/ y Features/F5_Sequence/...
+if not exist "Features\F5_Sequence" mkdir "Features\F5_Sequence"
+git add scripts clips Features/F5_Sequence
+git diff --cached --quiet && (echo No hay cambios nuevos en tus carpetas. Nada que subir. & pause & exit /b)
 git diff --cached --stat
 echo.
 set "MSG="
@@ -21,7 +22,7 @@ echo.
 echo 3/3 Subiendo a GitHub...
 git push || goto error
 echo.
-echo LISTO. Avisale a Diego por WhatsApp que subiste clips.
+echo LISTO. Avisale a Diego por WhatsApp que subiste cambios.
 pause
 exit /b
 

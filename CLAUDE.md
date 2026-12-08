@@ -2,197 +2,219 @@
 
 Plugin de Grasshopper "for dummies" para la materia **Computational Design with Grasshopper** del Master in AI for Architecture and Business Innovation (IAAC Barcelona).
 Equipo: **Diego y Álvaro**. Entrega final: **miércoles 9 de diciembre de 2026**.
+Repo: `https://github.com/diego-alpizar/GHDummies` (rama única `master`).
+
+> Este archivo lo leen **dos** Claude: el de Diego y el de Álvaro (que además lee `PARA_ALVARO.md`). Antes de tocar un archivo, revisa en la sección 3 **de quién es**.
 
 ---
 
 ## 1. Quiénes somos y cómo trabajar con nosotros
 
 - Somos principiantes en C#: **nunca hemos programado en C#**. Explica cada paso en español, con frases cortas, y dinos exactamente qué comando correr y qué esperar ver.
-- Entorno: **Windows**, **Rhino 8**, **VS Code** (no tenemos Visual Studio).
-- Trabaja **por fases** (sección 6). No empieces la siguiente fase hasta que la actual compile y la hayamos probado en Grasshopper.
-- Después de cada cambio: compila (`dotnet build`), corrige los errores tú mismo y dinos qué probar en Grasshopper.
+- Entorno: **Windows**, **VS Code** con la extensión de Claude Code. Diego tiene **Rhino 8**. Álvaro tiene **Rhino 9 (estudiante)**; para compilar y probar el plugin necesita también **Rhino 8** (la evaluación gratuita de 90 días se instala junto a Rhino 9).
 - Código simple y comentado. Preferimos que funcione el miércoles a que sea elegante.
-- GitHub: usar la cuenta **diego-alpizar** (no la cuenta Alpizr).
-- **Nunca** subas la API key de Anthropic a git. Va en una variable de entorno o en un archivo local que esté en `.gitignore`.
+- GitHub: cuenta **diego-alpizar** (no la cuenta Alpizr).
+- **Nunca** subas la API key de Anthropic a git. Va en la variable de entorno `ANTHROPIC_API_KEY`.
 
-### Modo de trabajo (decidido el 6 de diciembre)
-- Trabajamos con la **extensión de Claude Code en VS Code**, con este `CLAUDE.md` en la raíz de la carpeta del proyecto.
-- El chat de Claude del proyecto "COMPUTATIONAL DESIGN" se usa para planear, documentar y preparar la presentación. El código se hace aquí.
-- Tenemos activado el modo que **acepta automáticamente los cambios de archivos**. Edita, crea archivos y compila sin pedir permiso en cada paso.
-- **Pregunta antes** de: instalar software o paquetes (incluidos NuGet y el .NET SDK), borrar archivos o carpetas, hacer push a GitHub, o cualquier cosa fuera de la carpeta del proyecto (salvo copiar el `.gha` a la carpeta de Grasshopper).
-- Pedimos **fases completas**, por ejemplo: "haz la fase 1 completa, compila hasta que no haya errores y dime qué probar". En cada fase:
-  1. implementa todo lo de la fase,
+### Modo de trabajo
+- Está activado el modo que **acepta automáticamente los cambios de archivos**: edita, crea archivos y compila sin pedir permiso en cada paso.
+- **Pregunta antes** de: instalar software o paquetes (NuGet, .NET SDK, etc.), borrar archivos o carpetas, hacer push a GitHub, o tocar algo fuera de la carpeta del proyecto (salvo copiar el `.gha` a la carpeta de Grasshopper).
+- Trabajamos por **función completa**: "haz la función F3 completa, compila hasta que no haya errores y dime qué probar". En cada función:
+  1. implementa todo,
   2. corre `dotnet build` y corrige los errores tú solo hasta que compile limpio,
-  3. al terminar, danos una lista corta y numerada de **qué probar en Rhino/Grasshopper** y qué deberíamos ver,
-  4. espera nuestro resultado antes de pasar a la siguiente fase.
-- Haz un commit de git al cerrar cada fase que funcione, con un mensaje claro.
-- **En los mensajes de commit NO agregues la línea `Co-Authored-By: Claude ...` ni ninguna otra atribución.** El autor de los commits es solo quien hace el commit (Diego o Álvaro).
-
-### Trabajo en equipo (decidido el 8 de diciembre)
-- **Diego** (este Claude): todo el código (`*.cs`, `GhBuddy.csproj`), `data/suggestions.json`, `CLAUDE.md`, `actualizar.bat`, README y presentación.
-- **Álvaro** (su propio Claude, que lee `PARA_ALVARO.md`): solo `scripts/generate_clips.py`, `clips/` y `subir_clips.bat`. Tiene Rhino 9 (licencia de estudiante): genera clips allá, pero el plugin se prueba y se graba en el Rhino 8 de Diego.
-- **No modifiques** `scripts/generate_clips.py` ni `clips/` sin que Diego lo pida explícitamente: son de Álvaro y causarías conflictos de git. Si ves algo que cambiar ahí, díselo a Diego para que se lo pase a Álvaro.
-- Rama única: `master`. Remoto: `https://github.com/diego-alpizar/GHDummies`.
-- **Antes de cualquier commit o push, haz `git pull`.** Álvaro sube clips durante el día.
-- Cuando Álvaro sube clips, Diego hace doble clic en `actualizar.bat` (cierra Rhino → `git pull` → `dotnet build`). El build copia `clips/` y `data/` junto al `.gha`.
-- Si Álvaro propone un param nuevo con su clip, agrégalo a `data/suggestions.json` (con sus sugerencias de `in` y `out`) cuando Diego lo pida.
+  3. danos una lista corta y numerada de **qué probar en Rhino/Grasshopper** y qué deberíamos ver,
+  4. espera nuestro resultado antes de seguir.
+- **Antes de cualquier commit o push: `git pull`.** Los dos subimos cosas durante el día.
+- Commit al cerrar cada parte que funcione, con un mensaje claro.
+- **En los mensajes de commit NO agregues la línea `Co-Authored-By: Claude ...` ni ninguna otra atribución.** El autor es solo quien hace el commit.
 
 ### Lo que hacemos nosotros (Claude no puede hacerlo solo)
-- Instalar el .NET SDK si Windows pide permisos de administrador.
-- Reiniciar Rhino, probar en Grasshopper (pasar el cursor, hacer clic) y reportarte lo que vemos, con capturas si algo falla.
-- Crear la API key en console.anthropic.com y guardarla en la variable de entorno `ANTHROPIC_API_KEY`. Si nos lo pides, te guiamos para configurarla.
-- Correr en Rhino el script generador de clips cuando esté listo.
+- Instalar el .NET SDK o Rhino si Windows pide permisos de administrador.
+- Reiniciar Rhino, probar en Grasshopper y reportarte lo que vemos, con capturas si algo falla.
+- Crear la API key en console.anthropic.com y guardarla en `ANTHROPIC_API_KEY`.
+- Correr en Rhino el script generador de clips.
 
 ---
 
-## 2. Qué hace el plugin (las 3 funciones)
+## 2. Las 5 funciones
 
-### 2.1 Video-tooltips (lo más original: nadie lo tiene en Grasshopper)
-- Pasas el cursor sobre un componente del canvas, o sobre uno de sus inputs u outputs. Después de unos 0.5 s aparece una **ventanita propia** junto al cursor que reproduce un clip corto (2–3 s, en loop) del resultado que obtienes.
-- Cuando el cursor sale, la ventanita se cierra.
-- El tooltip nativo de Grasshopper solo acepta texto o un bitmap fijo, así que la ventanita es un `Form` sin bordes hecho por nosotros.
-- **Extra (solo si sobra tiempo):** lo mismo al pasar sobre los íconos de la barra de herramientas (ribbon). Si no llegamos, va a "límites" en la presentación.
+| # | Función | Dueño | Estado |
+|---|---|---|---|
+| F1 | Video-tooltips | Diego | ✅ hecha |
+| F2 | Autocompletado semitransparente | Diego | ✅ hecha |
+| F3 | Ayuda de errores con Claude | Diego | ⏳ hoy |
+| F4 | Rayos X + widget "Proceso" | Diego | ⏳ hoy (nivel básico) |
+| F5 | Ventana "Secuencia" | Álvaro | ⏳ hoy |
+| — | Clips (estilo gráfico nuevo, sección 6) | Álvaro | ⏳ hoy, **primero** |
 
-### 2.2 Autocompletado con sugerencias semitransparentes (estilo Node Autocomplete de Dynamo)
-- Al pasar el cursor sobre un input o un output aparecen de 2 a 3 componentes **sugeridos, dibujados semitransparentes** (con borde punteado y cables punteados) en el canvas.
-- Al pasar el cursor sobre una sugerencia, la ventanita de 2.1 muestra **su clip**, para que sepas qué va a pasar antes de elegir.
-- Al hacer clic en una sugerencia, el plugin **crea el componente real, lo coloca en esa posición y conecta el cable automáticamente**. Las demás sugerencias desaparecen.
-- Las sugerencias salen de una **lista curada por nosotros** (`data/suggestions.json`), no de IA. Es una decisión de diseño: así son rápidas, gratis y predecibles.
+### F1 · Video-tooltips ✅
+Pasas el cursor sobre un componente, o sobre un input u output, y tras ~0.5 s aparece una ventanita propia (`Form` sin bordes) que reproduce el clip del componente en loop. Los clips son secuencias de PNG en `clips/<Nombre>/`.
 
-### 2.3 Ayuda de errores con Claude
-- Cuando un componente tiene un warning (naranja) o un error (rojo), el plugin dibuja un pequeño botón "?" junto a él.
-- Al hacer clic, el plugin junta el contexto: el nombre del componente, los mensajes de error, qué está conectado a cada input, los tipos de dato y la estructura del árbol (paths y número de items). Con eso llama a la API de Claude y muestra la respuesta en un panel pequeño.
-- La respuesta tiene que ser **específica al caso y muy corta**: máximo 2 o 3 líneas, del tipo "qué pasa" y "cómo arreglarlo". Ejemplo: "Tus curvas vienen en ramas separadas. Pon un Flatten en el input C."
-- Solo se llama a la API al hacer clic, nunca de forma automática, para no gastar créditos.
+### F2 · Autocompletado semitransparente ✅
+Al pasar el cursor sobre un input u output aparecen 2–3 componentes sugeridos, semitransparentes, con cables punteados. Al pasar sobre una sugerencia se ve su clip; con clic se crea el componente y se conecta solo. Las sugerencias salen de `data/suggestions.json` (lista curada, no IA).
+
+### F3 · Ayuda de errores con Claude ⏳
+- Cuando un componente tiene warning (naranja) o error (rojo), se dibuja un botón **"?"** junto a él.
+- Al hacer clic se junta el contexto (nombre del componente, mensajes, qué está conectado a cada input, tipos de dato, estructura del árbol: paths y número de items), se llama a la API de Claude y la respuesta se muestra en un panel pequeño.
+- Respuesta **específica y corta**: máximo 2–3 líneas, del tipo "qué pasa" y "cómo arreglarlo". Ejemplo: "Tus curvas vienen en ramas separadas. Pon un Flatten en el input C."
+- Solo se llama a la API al hacer clic, nunca sola.
+- Extra si sobra tiempo: **"Arreglar con un clic"**. Claude devuelve también un JSON con la acción (por ejemplo `{"add":"Flatten","input":"C"}`); el plugin la muestra como sugerencia semitransparente de F2 y con clic la aplica (reutiliza `GhostPlacer`).
+
+### F4 · Rayos X + widget "Proceso" ⏳
+Objetivo: **ver qué fluye por cada cable**. Hoy Grasshopper solo dibuja los cables como línea sencilla, doble o punteada.
+
+**F4a — nivel básico (para mañana):**
+1. **Al pasar el cursor sobre un cable**, se resalta y aparece una etiqueta con **qué lleva y cuántos**: "312 puntos", "1 curva", "218 números", "1 dominio: de 0.00 a 3.84", "15 ramas × 1". Si es un árbol: "3 ramas × 5". Si el dato es un solo número o dominio, se muestra el valor.
+   - El tipo y el conteo salen de `param.VolatileData` (`PathCount`, `DataCount` y el tipo de cada item: `GH_Point`, `GH_Curve`, `GH_Number`, `GH_Integer`, `GH_Interval`, `GH_Box`, `GH_Circle`, `GH_Brep`, `GH_Mesh`, `GH_Boolean`, `GH_String`, etc.). En español: puntos, curvas, números, enteros, dominios, cajas, círculos, sólidos, mallas, booleanos, textos.
+   - **Partículas por tipo** que viajan por el cable resaltado: punto = bolita, curva = trazo ondulado, número = etiqueta pequeña con valor, dominio = "[a,b]", caja = cuadrado, círculo = anillo. Un color por tipo (sección 6.3).
+2. **Widget "Proceso"**: una mini vista fija en la **esquina inferior derecha del canvas**, como los widgets nativos de Grasshopper (brújula, Markov). Busca la clase base en el SDK (`Grasshopper.GUI.Widgets`, por ejemplo `GH_Widget` / `GH_CanvasWidget_FixedObject`) y verifica las firmas.
+   - Muestra, vista desde arriba, la **geometría del cable/componente activo** (el último sobre el que pasaste el cursor o seleccionaste).
+   - Abajo a la derecha, **dos flechas minimalistas ‹ ›** para recorrer el script paso a paso en el orden en que Grasshopper lo calcula (orden topológico de izquierda a derecha). Al avanzar se resalta el componente correspondiente en el canvas.
+   - Muy minimalista: sin bordes pesados, un número de paso pequeño ("3/16") a la izquierda de las flechas.
+   - Se puede **contraer** (queda solo un icono pequeño en la esquina) y volver a expandir con un clic.
+
+**F4b — nivel completo (trabajo futuro; va a la presentación):**
+- **Miniaturas**: por el cable viaja un dibujo abstracto de lo que lleva (la mitad de la forma, la figura completa, la rejilla, el patrón...).
+- **Modo "todo el flujo"**: todos los cables a la vez, coloreados por tipo y con su miniatura.
+- **Lupa de emparejamiento**: en componentes con 2+ entradas, muestra qué dato se junta con cuál (longest list, graft = todos con todos).
+- **Aviso de choque**: carriles en naranja donde se juntan estructuras que no encajan.
+
+### F5 · Ventana "Secuencia" ⏳ (Álvaro)
+- Una **ventana flotante** (movible, se puede cerrar y reabrir con un botón) con una **fila de mini-ventanas**, una por cada componente del script, **en el orden del script** (orden topológico de izquierda a derecha).
+- Cada mini-ventana reproduce el **clip** de su componente (usa `ClipLibrary.Find(nombre)` de F1, sin modificarlo) y muestra el nombre del componente debajo.
+- **Al seleccionar un componente en el canvas, su mini-ventana se resalta** (borde azul) y la fila hace scroll hasta ella.
+- Clic en una mini-ventana: selecciona ese componente en el canvas y centra la vista en él.
+- Componentes sin clip: se muestran con el placeholder de `ClipLibrary` (o se omiten con una opción).
+- Si hay muchos componentes, la fila hace scroll horizontal. Tamaño de cada mini-ventana: unos 120×80 px.
+- Posición por defecto: **abajo a la izquierda**, para no chocar con el widget Proceso de F4 (abajo a la derecha).
 
 ---
 
-## 3. Alcance del MVP
-
-**Componentes cubiertos: pestaña Params → Geometry + Primitive.** Empezamos con 6:
-
-| Param | Clip del componente | Sugerencias de output (destinos, también necesitan clip) |
-|---|---|---|
-| Point | puntos referenciados en Rhino | Line, Polyline, Voronoi |
-| Curve | curvas referenciadas | Loft, Divide Curve, Extrude |
-| Surface | superficie referenciada | Divide Surface, Offset Surface, Mesh Surface |
-| Mesh | malla referenciada | Weld Mesh / Mesh Edges, Smooth Mesh, Deconstruct Mesh |
-| Number | número / slider | Series, Range, Multiplication |
-| Integer | entero / slider | Series, Range, Random |
-
-(La lista de destinos es un borrador: se ajusta en `suggestions.json`.)
-
-Los Params guardan datos, no transforman nada. Por eso sus sugerencias de output apuntan a componentes que sí hacen algo. Las sugerencias de input apuntan a lo que normalmente alimenta a ese param, por ejemplo Number ← Number Slider.
-
-La ayuda de errores (2.3) funciona con **cualquier** componente, no solo con los Params.
-
----
-
-## 4. Arquitectura
+## 3. Estructura de carpetas y dueños
 
 ```
 GhBuddy/
-├─ GhBuddy.csproj
-├─ GhBuddyInfo.cs            // GH_AssemblyInfo (nombre, autor, versión)
-├─ Loader.cs                 // GH_AssemblyPriority: se engancha al canvas al cargar Grasshopper
-├─ Hover/
-│  └─ HoverTracker.cs        // MouseMove del canvas → ¿componente, input, output o sugerencia?
-├─ Preview/
-│  ├─ ClipPopup.cs           // Form sin bordes que reproduce el clip
-│  └─ ClipLibrary.cs         // mapea "Curve", "Curve:out:C", etc. a la carpeta de frames
-├─ Suggest/
-│  ├─ SuggestionData.cs      // lee data/suggestions.json
-│  ├─ SuggestionController.cs // dibuja las sugerencias semitransparentes, hover → clip, clic → GhostPlacer
-│  └─ GhostPlacer.cs         // al hacer clic: crea el componente, lo coloca y conecta (AddSource)
-├─ Errors/
-│  ├─ ErrorContext.cs        // junta mensajes, conexiones, tipos y estructura del árbol
-│  ├─ ClaudeClient.cs        // HttpClient → API de Anthropic
-│  └─ ErrorPanel.cs          // botón "?" y panel con la respuesta
-├─ data/
-│  └─ suggestions.json
-└─ clips/
-   └─ <clave>/frame_000.png … // secuencias de PNG, una carpeta por clip
+├─ CLAUDE.md                 ← este archivo (Diego)
+├─ PARA_ALVARO.md            ← guía de Álvaro (Diego la escribe, Álvaro la lee)
+├─ GhBuddy.csproj            ← Diego
+├─ actualizar.bat            ← Diego: git pull + dotnet build
+├─ subir_clips.bat           ← Álvaro: sube solo sus carpetas
+│
+├─ Core/                     ← Diego. Compartido: los demás lo USAN, no lo modifican
+│  ├─ Loader.cs              // engancha todas las funciones al canvas
+│  ├─ GhBuddyInfo.cs         // nombre, autores, versión
+│  └─ HoverTracker.cs        // qué hay bajo el cursor (evento HoverChanged)
+│
+├─ Features/
+│  ├─ F1_VideoTooltips/      ← Diego ✅  (ClipLibrary, ClipPopup, PreviewController)
+│  ├─ F2_Autocomplete/       ← Diego ✅  (SuggestionData, SuggestionController, GhostPlacer)
+│  ├─ F3_ErrorHelp/          ← Diego ⏳  (ErrorContext, ClaudeClient, ErrorPanel)
+│  ├─ F4_XRay/               ← Diego ⏳  (WireInspector, WireLabel, ProcessWidget)
+│  └─ F5_Sequence/           ← Álvaro ⏳ (SequenceWindow, SequenceOrder)
+│
+├─ data/suggestions.json     ← Diego (Álvaro propone cambios por WhatsApp)
+├─ scripts/generate_clips.py ← Álvaro
+├─ clips/<Nombre>/frame_*.png← Álvaro
+└─ docs/                     ← README, imágenes y presentación (Diego arma, Álvaro aporta visuales)
 ```
 
-### APIs de Grasshopper clave (verifica las firmas en el SDK)
-- Engancharse al cargar: una clase que herede de `GH_AssemblyPriority` y use `Grasshopper.Instances.CanvasCreated` o `Instances.ActiveCanvas`.
-- Cursor: el evento `GH_Canvas.MouseMove`. Para convertir coordenadas se usa `canvas.Viewport.UnprojectPoint(e.Location)`, y para encontrar el objeto bajo el cursor, `document.FindObject(...)` / `FindAttribute(...)`. Los inputs y outputs se identifican con `IGH_Param.Attributes.Bounds` (o `InputGrip` / `OutputGrip`).
-- Dibujo encima del canvas: el evento `GH_Canvas.CanvasPostPaintObjects`, con `Graphics` y alpha para la semitransparencia.
-- Clic sobre una sugerencia: `GH_Canvas.MouseDown`. Hay que consumir el evento para que Grasshopper no lo procese.
-- Crear y conectar: `Instances.ComponentServer.EmitObject(guid)` o el constructor del componente, `doc.AddObject(obj, false)`, fijar `obj.Attributes.Pivot`, `targetInput.AddSource(sourceOutput)` y luego `doc.NewSolution(false)`. Registrar un undo si es fácil.
-- Errores: `IGH_ActiveObject.RuntimeMessageLevel` y `RuntimeMessages(GH_RuntimeMessageLevel.Error/Warning)`. Para los datos: `param.VolatileData` (`PathCount`, `DataCount`, tipos).
+Los **namespaces** se quedaron como estaban (`GhBuddy`, `GhBuddy.Hover`, `GhBuddy.Preview`, `GhBuddy.Suggest`). Las funciones nuevas usan `GhBuddy.ErrorHelp`, `GhBuddy.XRay` y `GhBuddy.Sequence`.
 
-### Ventanita de clips
-- Grasshopper 1 en Windows es WinForms, así que se usa un `Form` sin bordes (`FormBorderStyle.None`, `ShowInTaskbar = false`, que no robe el foco: `ShowWithoutActivation`).
-- Los clips son **secuencias de PNG** que se reproducen con un `Timer` (~12–15 fps). Así no dependemos de librerías de GIF y la calidad es mejor.
-- Tamaño de la ventanita: unos 240×160 px.
+## 4. Reglas para no solaparnos
 
-### Llamada a Claude
-- `POST https://api.anthropic.com/v1/messages` con los headers `x-api-key`, `anthropic-version: 2023-06-01` y `content-type: application/json`.
-- Modelo: uno rápido y barato (familia Haiku). Verifica el string actual del modelo en https://docs.claude.com antes de fijarlo.
-- `max_tokens` ≈ 200.
-- System prompt: "Eres un tutor de Grasshopper para principiantes. Responde en el idioma del usuario, en máximo 3 líneas: qué está mal y la acción concreta para arreglarlo (componente a agregar o conexión a cambiar). Nada de teoría."
-- API key: se lee de la variable de entorno `ANTHROPIC_API_KEY`. Si no existe, se muestra un mensaje claro de "configura tu API key" en lugar de fallar.
-- La llamada va en un hilo aparte (async) para no congelar Grasshopper.
+1. **Cada quien toca solo sus carpetas** (tabla de arriba). Si necesitas algo de una carpeta ajena, **no la edites**: escribe la nota para que la persona dueña lo pida a su Claude.
+2. **`Core/Loader.cs` solo lo edita Diego.** Cada función expone un método estático `Attach(GH_Canvas canvas)`. Cuando F5 esté lista, Álvaro le pide a Diego que agregue la línea `SequenceWindow.Attach(canvas);` (o Diego la agrega después de hacer pull).
+3. **F5 usa `ClipLibrary` y `HoverTracker` sin modificarlos.** Si les falta algo (por ejemplo, un evento de "componente seleccionado"), se pide a Diego.
+4. Posiciones en pantalla para que no se tapen: **widget Proceso (F4) abajo a la derecha · ventana Secuencia (F5) abajo a la izquierda · ventanita de clips (F1) junto al cursor.**
+5. `git pull` antes de empezar y antes de cada commit. Álvaro sube con `subir_clips.bat`; Diego actualiza con `actualizar.bat`.
+6. Nunca `git add .`, `git add -A` ni `git push --force`.
 
 ---
 
-## 5. Compilar y probar (sin Visual Studio)
+## 5. Arquitectura técnica (verifica las firmas en el SDK)
 
-1. Instalar el **.NET SDK** (versión LTS actual) desde https://dotnet.microsoft.com.
-2. Instalar las plantillas de McNeel: `dotnet new install Rhino.Templates`.
-3. Crear el proyecto con la plantilla de Grasshopper (`dotnet new grasshopper ...`). Revisa las opciones con `dotnet new grasshopper --help`.
-4. Compilar con `dotnet build`. Se genera un `.gha`.
-5. Cargarlo en Grasshopper. Lo más simple: en Rhino, correr el comando `GrasshopperDeveloperSettings` y agregar la carpeta `bin/...` del proyecto. La alternativa es copiar el `.gha` a `%APPDATA%\Grasshopper\Libraries`. Si Windows lo bloquea, clic derecho → Propiedades → Desbloquear.
-6. Hay que reiniciar Rhino para cargar una versión nueva del `.gha`.
+- **Cargar:** `Core/Loader.cs` hereda de `GH_AssemblyPriority`, se engancha con `Instances.CanvasCreated` / `Instances.ActiveCanvas` y llama al `Attach(canvas)` de cada función.
+- **Cursor:** `GH_Canvas.MouseMove` → `canvas.Viewport.UnprojectPoint(e.Location)` → `document.FindObject(...)` / atributos. Inputs y outputs con `IGH_Param.Attributes.Bounds` / `InputGrip` / `OutputGrip`.
+- **Cables (F4):** un cable va de `source` (un `IGH_Param` de salida) a `target` (un `IGH_Param` de entrada, en `target.Sources`). Para saber si el cursor está sobre un cable, se muestrea la curva Bézier entre `source.Attributes.OutputGrip` y `target.Attributes.InputGrip` y se mide la distancia (umbral ~6 px en pantalla).
+- **Dibujar encima del canvas:** `GH_Canvas.CanvasPostPaintObjects` (o `CanvasPostPaintWires` para dibujar sobre los cables), con `Graphics` y alpha.
+- **Clic:** `GH_Canvas.MouseDown`; consumir el evento cuando sea nuestro.
+- **Crear y conectar (F2, F3 extra):** `Instances.ComponentServer.EmitObject(guid)` → `doc.AddObject(obj, false)` → `obj.Attributes.Pivot` → `target.AddSource(source)` → `doc.NewSolution(false)`, con undo.
+- **Errores (F3):** `IGH_ActiveObject.RuntimeMessageLevel` y `RuntimeMessages(GH_RuntimeMessageLevel.Error/Warning)`; datos con `param.VolatileData`.
+- **Orden del script (F4 flechas y F5):** orden topológico de los objetos del documento según sus conexiones (`Sources` / `Recipients`), desempatando por posición X en el canvas.
+- **Selección (F5):** `GH_Document.ObjectsSelected` / revisar `obj.Attributes.Selected`; centrar la vista con `canvas.Viewport` (por ejemplo `Viewport.Focus` / `ZoomToBounds`, verificar).
+- **Ventanas propias (F1, F5):** WinForms `Form` sin bordes (`FormBorderStyle.None`, `ShowInTaskbar = false`, `ShowWithoutActivation`), clips reproducidos con un `Timer` a 12 fps.
+- **Claude (F3):** `POST https://api.anthropic.com/v1/messages`, headers `x-api-key`, `anthropic-version: 2023-06-01`, `content-type: application/json`. Modelo rápido y barato (familia Haiku): verifica el string actual en https://docs.claude.com. `max_tokens` ≈ 200. System prompt: "Eres un tutor de Grasshopper para principiantes. Responde en el idioma del usuario, en máximo 3 líneas: qué está mal y la acción concreta para arreglarlo (componente a agregar o conexión a cambiar). Nada de teoría." Llamada async; si no hay `ANTHROPIC_API_KEY`, mensaje claro en vez de fallar.
 
 ---
 
-## 6. Plan por fases
+## 6. Estilo gráfico de los clips (TODOS los clips llevan este diseño)
 
-| Fase | Entregable | Cuándo |
+Imagen de referencia: `docs/estilo_clips_referencia.png`. Estilo **isométrico limpio, claro y "de cristal"**: fondo blanco, cuadrícula fina en el piso y el objeto principal como un **cubo azul translúcido**.
+
+### 6.1 Escena
+- **Fondo:** blanco con un leve tinte azul, `RGB(246, 248, 252)`.
+- **Cuadrícula en el piso (z = 0):** líneas finas `RGB(214, 222, 236)` cada 1 unidad y líneas mayores un poco más marcadas `RGB(190, 202, 224)` cada 5. Opcional: puntitos o pequeños nodos en algunas intersecciones.
+- **Cámara:** vista **axonométrica / isométrica** (~35° de elevación, ~45° de giro), igual en todos los clips. Para clips de números se permite una vista frontal, con el mismo fondo y cuadrícula.
+- **Luz suave**, sin sombras duras ni reflejos fuertes.
+
+### 6.2 Objetos
+- **Objeto principal / resultado:** **azul translúcido** `RGB(47, 107, 255)` con ~55–65 % de opacidad y aristas un poco más oscuras `RGB(30, 80, 220)` (como el cubo de la referencia).
+- **Entradas / contexto:** blanco o gris muy claro, sólido y mate, `RGB(235, 238, 244)`, con aristas `RGB(200, 208, 222)` (como las plataformas y la caja blanca).
+- **Curvas y líneas:** tubos finos azul sólido `RGB(47, 107, 255)`; las de contexto en gris claro.
+- **Puntos:** esferas pequeñas azules.
+- Regla de enseñanza: **lo que entra = blanco/gris · lo que produce el componente = azul translúcido.**
+
+### 6.3 Colores por tipo de dato (para F4: etiquetas y partículas)
+puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` · dominio `#D4537E` · caja `#888780` · círculos `#EF9F27`.
+
+### 6.4 Formato
+- 240×160 px, **24 cuadros a 12 fps** (2 s, loop), la animación termina al 75 % y se queda quieta.
+- Carpeta `clips/<Nombre exacto del componente>/frame_000.png … frame_023.png`.
+- Se generan con `scripts/generate_clips.py` en Rhino (materiales con transparencia + un modo de vista que la soporte, por ejemplo Rendered o un modo propio; verifica que `ViewCapture` respete la transparencia).
+- **Al cambiar el estilo hay que regenerar los 26 clips** (22 actuales + 4 que faltan: Construct Point, Circle, Number Slider, Plane Surface).
+
+---
+
+## 7. Compilar y probar
+
+1. **.NET SDK** (versión LTS actual) desde https://dotnet.microsoft.com.
+2. Compilar con `dotnet build` (o doble clic en `actualizar.bat`, que primero hace `git pull`). Genera `bin\Debug\net8.0-windows\GhBuddy.gha` y copia `clips/` y `data/` junto a él.
+3. Cargar en Grasshopper: comando `GrasshopperDeveloperSettings` en Rhino 8 → agregar la carpeta `bin\Debug\net8.0-windows`. Si Windows bloquea el archivo: clic derecho → Propiedades → Desbloquear.
+4. **Cierra Rhino antes de compilar** (el `.gha` queda bloqueado mientras Rhino está abierto) y reinícialo para cargar la versión nueva.
+5. El `.csproj` usa las DLLs de `C:\Program Files\Rhino 8`. Si Rhino 8 está en otra ruta: `dotnet build -p:RhinoDir="C:\ruta\Rhino 8"`.
+
+---
+
+## 8. Plan y prioridades (martes 8 → miércoles 9)
+
+| Cuándo | Diego | Álvaro |
 |---|---|---|
-| 0 | Plugin vacío que carga y escribe "GHDummies cargado" en la línea de comandos de Rhino | Domingo en la noche |
-| 1 | `HoverTracker`: muestra en pantalla qué hay bajo el cursor (componente, input u output) | Lunes |
-| 2 | `ClipPopup` + `ClipLibrary` + script generador de clips (sección 7) | Lunes |
-| 3 | Sugerencias semitransparentes, con clip al pasar el cursor y conexión automática al hacer clic | Martes |
-| 4 | Botón "?" + llamada a Claude + panel con la respuesta | Martes |
-| 5 | README / documentación, video de demo, presentación | Martes en la noche y miércoles en la mañana |
+| Martes tarde | F3 (errores con Claude) | Clips con el estilo nuevo (regenerar los 26) |
+| Martes noche | F4a (Rayos X básico + widget Proceso) · README | F5 (ventana Secuencia) |
+| Martes noche | Graba las tomas del video | Edita el video · visuales de la presentación |
+| Miércoles mañana | Integración (agrega `SequenceWindow.Attach`), ensayo, push final | Revisión de clips y video |
 
-**Si se acaba el tiempo, se recorta en este orden:** videos en la barra de herramientas → sugerencias de input (dejar solo las de output) → número de params cubiertos.
+**Si se acaba el tiempo, se recorta en este orden:** F4b (ya es trabajo futuro) → videos en la barra de herramientas (ya recortado) → widget Proceso → F5 (queda como mockup en la presentación) → sugerencias de input de F2.
 
 ---
 
-## 7. Clips: los generamos nosotros
+## 9. Límites (para la presentación)
+- Solo cubre los componentes curados (Params → Geometry/Primitive + sus sugerencias), no todo Grasshopper.
+- F3 necesita internet y una API key de Anthropic; cada consulta tiene un pequeño costo.
+- Las sugerencias de F2 son una lista curada; no se aprenden del uso.
+- Probado en Windows con Rhino 8 / Grasshopper 1. Rhino 9 (que usa .NET 10) no está probado.
+- No hay video-tooltips en la barra de herramientas.
+- F4b (miniaturas, todo el flujo, lupa de emparejamiento) es trabajo futuro.
 
-No se usan videos de internet: tienen derechos de autor y además el repo será público. Los clips se generan con un **script de Python dentro de Rhino 8** que:
-1. crea o anima la geometría de cada caso (por ejemplo, 3 curvas que aparecen y luego el loft),
-2. captura el viewport cuadro por cuadro con `ViewCapture` de RhinoCommon a PNG de 240×160 px,
-3. guarda los frames en `clips/<clave>/frame_000.png ...`.
-
-Fondo y estilo de vista uniformes en todos los clips (vista Perspective, modo Shaded o Arctic, fondo claro).
-
----
-
-## 8. Límites (para la presentación)
-
-- Solo cubre los componentes curados (Params → Geometry/Primitive en el MVP), no todo Grasshopper.
-- La ayuda de errores necesita internet y una API key de Anthropic, y cada consulta tiene un pequeño costo.
-- Las sugerencias vienen de una lista curada, no se aprenden del uso.
-- Solo funciona en Windows con Rhino 8 / Grasshopper 1.
-- (Si no se hace) no hay video-tooltips en la barra de herramientas.
-
----
-
-## 9. Entregables finales (requisitos del profesor)
-
+## 10. Entregables (requisitos del profesor)
 - [ ] Presentación: objetivos, arquitectura del sistema, límites, video de uso
 - [ ] Link al repo de GitHub
-- [ ] Documentación de la herramienta (README con instalación, uso y arquitectura)
+- [ ] Documentación (README con instalación, uso, arquitectura y límites; modelo: el README de Termite de iaac-maai)
 - [ ] Video de la herramienta en uso
 
-## 10. Referentes (estado del arte)
-- **Dynamo – Node Autocomplete:** sugerencias desde un puerto que se conectan con un clic.
-- **SmartHopper, Ant AI, gh-pilot:** asistentes de IA para Grasshopper, en formato chat o copiloto general.
-- **Autodesk / Adobe:** tooltips con video.
-- Nuestra propuesta: juntar las tres cosas en un solo plugin para principiantes, con video-tooltips (no existen en Grasshopper) y una ayuda de errores que se activa sobre el error concreto y responde en 2 o 3 líneas.
+## 11. Referentes (estado del arte)
+- **Dynamo – Node Autocomplete**: sugerencias desde un puerto que se conectan con un clic (→ F2).
+- **SmartHopper, Ant AI, gh-pilot**: asistentes de IA para Grasshopper en formato chat o copiloto (→ F3 se distingue porque se activa sobre el error concreto y responde en 2–3 líneas).
+- **Autodesk / Adobe**: tooltips con video (→ F1; no existen en Grasshopper).
+- **GHPick**: selección inversa desde el viewport (ya existe; no lo hacemos).
+- Mensaje clave: *"Juntamos en un solo plugin para principiantes lo que hoy existe por separado, y agregamos formas nuevas de ver los datos (Rayos X) y el proceso (Secuencia)."*
