@@ -16,6 +16,9 @@ namespace GHDummies.Toolbar
         private static bool _installed;
         private static readonly Dictionary<Feature, ToolStripButton> _buttons = new Dictionary<Feature, ToolStripButton>();
         private static readonly Dictionary<Feature, ToolStripMenuItem> _items = new Dictionary<Feature, ToolStripMenuItem>();
+        private static readonly Dictionary<XRayMode, ToolStripMenuItem> _modeButtonItems = new Dictionary<XRayMode, ToolStripMenuItem>();
+        private static readonly Dictionary<XRayMode, ToolStripMenuItem> _modeMenuItems = new Dictionary<XRayMode, ToolStripMenuItem>();
+        private static readonly XRayMode[] Modes = { XRayMode.PlayAll, XRayMode.PlayOne };
         private static readonly Feature[] All = { Feature.ClipPreview, Feature.SmartConnect, Feature.WireXRay, Feature.Sequence };
 
         public static void Attach(GH_Canvas canvas)
@@ -52,10 +55,12 @@ namespace GHDummies.Toolbar
             _installed = true;
 
             GHDSettings.Changed += (f, on) => Sync(f);
+            GHDSettings.XRayModeChanged += m => SyncMode();
 
             AddToolbarButtons(editor);
             AddMenu(editor);
             foreach (Feature f in All) Sync(f);
+            SyncMode();
         }
 
         // ---------- 1) Botones en la barra del canvas ----------
@@ -90,7 +95,37 @@ namespace GHDummies.Toolbar
                 b.Click += (s, e) => GHDSettings.Toggle(feature);
                 bar.Items.Add(b);
                 _buttons[f] = b;
+
+                // Wire X-Ray lleva una flechita a la derecha con "Play All" / "Play One".
+                if (f == Feature.WireXRay) bar.Items.Add(MakeXRayArrow());
             }
+        }
+
+        private static ToolStripDropDownButton MakeXRayArrow()
+        {
+            var arrow = new ToolStripDropDownButton
+            {
+                DisplayStyle = ToolStripItemDisplayStyle.None, // solo la flecha
+                ShowDropDownArrow = true,
+                ToolTipText = "Wire X-Ray mode: Play All / Play One",
+                Margin = new Padding(-2, 1, 0, 2)
+            };
+            foreach (XRayMode m in Modes)
+            {
+                XRayMode mode = m;
+                var item = new ToolStripMenuItem(GHDSettings.ModeName(m)) { ToolTipText = GHDSettings.ModeDescription(m) };
+                item.Click += (s, e) => PickMode(mode);
+                arrow.DropDownItems.Add(item);
+                _modeButtonItems[m] = item;
+            }
+            return arrow;
+        }
+
+        // Elegir un modo tambien prende Wire X-Ray (si estaba apagado).
+        private static void PickMode(XRayMode m)
+        {
+            GHDSettings.XRay = m;
+            GHDSettings.Set(Feature.WireXRay, true);
         }
 
         // La barra del canvas es el ToolStrip de la ventana que no es el menu principal
@@ -135,6 +170,18 @@ namespace GHDummies.Toolbar
                 item.Click += (s, e) => GHDSettings.Toggle(feature);
                 root.DropDownItems.Add(item);
                 _items[f] = item;
+
+                if (f == Feature.WireXRay)
+                {
+                    foreach (XRayMode m in Modes)
+                    {
+                        XRayMode mode = m;
+                        var sub = new ToolStripMenuItem("      " + GHDSettings.ModeName(m)) { ToolTipText = GHDSettings.ModeDescription(m) };
+                        sub.Click += (s, e) => PickMode(mode);
+                        root.DropDownItems.Add(sub);
+                        _modeMenuItems[m] = sub;
+                    }
+                }
             }
             root.DropDownItems.Add(new ToolStripSeparator());
             var allOn = new ToolStripMenuItem("Turn all on");
@@ -154,6 +201,17 @@ namespace GHDummies.Toolbar
             bool on = GHDSettings.IsOn(f);
             if (_buttons.TryGetValue(f, out var b)) b.Checked = on;
             if (_items.TryGetValue(f, out var i)) i.Checked = on;
+        }
+
+        // Palomita en el modo elegido (Play All o Play One).
+        private static void SyncMode()
+        {
+            foreach (XRayMode m in Modes)
+            {
+                bool sel = GHDSettings.XRay == m;
+                if (_modeButtonItems.TryGetValue(m, out var a)) a.Checked = sel;
+                if (_modeMenuItems.TryGetValue(m, out var b)) b.Checked = sel;
+            }
         }
     }
 }

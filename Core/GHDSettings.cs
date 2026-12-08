@@ -13,6 +13,15 @@ namespace GHDummies
         Sequence       // F5: ventana Secuencia (Alvaro)
     }
 
+    // Modo de Wire X-Ray (flechita junto al boton de X-Ray):
+    //   PlayOne -> solo se anima el cable que esta bajo el cursor (como hasta ahora).
+    //   PlayAll -> se anima el recorrido de TODOS los cables a la vez.
+    public enum XRayMode
+    {
+        PlayOne,
+        PlayAll
+    }
+
     // Interruptores compartidos. Los botones de la barra los cambian;
     // cada funcion solo pregunta "estoy prendida?" antes de actuar.
     //
@@ -55,6 +64,40 @@ namespace GHDummies
         }
 
         public static void Toggle(Feature f) => Set(f, !IsOn(f));
+
+        // ---------- Modo de Wire X-Ray: "Play All" / "Play One" ----------
+        // COMO USARLO EN F4:
+        //   if (GHDSettings.XRay == XRayMode.PlayAll) { /* animar todos los cables */ }
+        //   GHDSettings.XRayModeChanged += m => { /* arrancar/parar timer, canvas.Refresh() */ };
+        public static event Action<XRayMode> XRayModeChanged;
+
+        private const string XRayKey = "GHDummies.XRayMode";
+        private static XRayMode? _xray;
+
+        public static XRayMode XRay
+        {
+            get
+            {
+                if (_xray == null)
+                    _xray = Instances.Settings.GetValue(XRayKey, (int)XRayMode.PlayOne) == (int)XRayMode.PlayAll
+                        ? XRayMode.PlayAll : XRayMode.PlayOne;
+                return _xray.Value;
+            }
+            set
+            {
+                if (XRay == value) return;
+                _xray = value;
+                Instances.Settings.SetValue(XRayKey, (int)value);
+                XRayModeChanged?.Invoke(value);
+                Instances.ActiveCanvas?.Refresh();
+            }
+        }
+
+        public static string ModeName(XRayMode m) => m == XRayMode.PlayAll ? "Play All" : "Play One";
+
+        public static string ModeDescription(XRayMode m) => m == XRayMode.PlayAll
+            ? "Plays the flow through every wire at the same time."
+            : "Plays the flow only through the wire under your cursor.";
 
         // Nombres en ingles que se ven en botones y menu.
         public static string DisplayName(Feature f)
