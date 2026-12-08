@@ -16,13 +16,12 @@ Actualizado: martes 8 de diciembre, 16:10.
 - [ ] Abrir Rhino 8 y comprobar que el plugin sigue funcionando igual después de la reorganización. Ya se verificó que compila: 0 errores.
 
 ## Diego — hoy (en Claude Code)
-- [ ] API key en console.anthropic.com → variable de entorno `ANTHROPIC_API_KEY`.
-- [ ] "Haz la función F3 completa del CLAUDE.md, compila hasta que no haya errores y dime qué probar."
+- [x] F4a completa: Rayos X de cables (etiqueta + miniaturas que viajan) y widget Process flotante.
 - [ ] Agregar las sugerencias de la demo a `data/suggestions.json` (CLAUDE.md §12.2).
-- [ ] "Haz la función F4a completa del CLAUDE.md…" (Rayos X básico + widget Proceso).
 - [ ] Cuando Álvaro termine F5: agregar `SequenceWindow.Attach(canvas);` en `Core/Loader.cs`.
 - [ ] README en `docs/` (modelo: README de Termite).
 - [ ] Grabar las tomas del video con la demo (guion en CLAUDE.md §12.6) y pasárselas a Álvaro.
+- [ ] **Al final, solo si sobra tiempo:** F3 (errores con Claude). Necesita la API key en console.anthropic.com → variable `ANTHROPIC_API_KEY`. Si no entra, queda como trabajo futuro.
 
 ## Álvaro — hoy
 - [ ] Clips con el estilo nuevo: **primero los 15 de la demo** (PARA_ALVARO.md §5).
