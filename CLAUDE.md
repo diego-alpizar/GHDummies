@@ -27,6 +27,15 @@ Equipo: **Diego y Álvaro**. Entrega final: **miércoles 9 de diciembre de 2026*
   4. espera nuestro resultado antes de pasar a la siguiente fase.
 - Haz un commit de git al cerrar cada fase que funcione, con un mensaje claro.
 
+### Trabajo en equipo (decidido el 8 de diciembre)
+- **Diego** (este Claude): todo el código (`*.cs`, `GhBuddy.csproj`), `data/suggestions.json`, `CLAUDE.md`, `actualizar.bat`, README y presentación.
+- **Álvaro** (su propio Claude, que lee `PARA_ALVARO.md`): solo `scripts/generate_clips.py`, `clips/` y `subir_clips.bat`. Tiene Rhino 9 (licencia de estudiante): genera clips allá, pero el plugin se prueba y se graba en el Rhino 8 de Diego.
+- **No modifiques** `scripts/generate_clips.py` ni `clips/` sin que Diego lo pida explícitamente: son de Álvaro y causarías conflictos de git. Si ves algo que cambiar ahí, díselo a Diego para que se lo pase a Álvaro.
+- Rama única: `master`. Remoto: `https://github.com/diego-alpizar/GHDummies`.
+- **Antes de cualquier commit o push, haz `git pull`.** Álvaro sube clips durante el día.
+- Cuando Álvaro sube clips, Diego hace doble clic en `actualizar.bat` (cierra Rhino → `git pull` → `dotnet build`). El build copia `clips/` y `data/` junto al `.gha`.
+- Si Álvaro propone un param nuevo con su clip, agrégalo a `data/suggestions.json` (con sus sugerencias de `in` y `out`) cuando Diego lo pida.
+
 ### Lo que hacemos nosotros (Claude no puede hacerlo solo)
 - Instalar el .NET SDK si Windows pide permisos de administrador.
 - Reiniciar Rhino, probar en Grasshopper (pasar el cursor, hacer clic) y reportarte lo que vemos, con capturas si algo falla.
