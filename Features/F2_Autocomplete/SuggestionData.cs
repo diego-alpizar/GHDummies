@@ -40,10 +40,27 @@ namespace GHDummies.Suggest
         // ownerName = nombre del objeto del canvas (ej. "Point"); output = true si es su output.
         public static List<SuggestionEntry> For(string ownerName, bool output)
         {
+            return For(ownerName, null, output);
+        }
+
+        // Igual, pero primero busca una clave POR SALIDA/ENTRADA, ej. "Hexagonal:P" (NickName) o
+        // "Hexagonal:Points" (nombre). Si no hay, usa la clave general "Hexagonal".
+        public static List<SuggestionEntry> For(string ownerName, IGH_Param port, bool output)
+        {
             if (_table == null) Load();
-            string key = ownerName + (output ? ":out" : ":in");
-            if (_table.TryGetValue(key, out var list))
-                return list.Where(s => s.Proxy != null).ToList();
+            string side = output ? ":out" : ":in";
+
+            var keys = new List<string>();
+            if (port != null)
+            {
+                if (!string.IsNullOrEmpty(port.NickName)) keys.Add(ownerName + ":" + port.NickName + side);
+                if (!string.IsNullOrEmpty(port.Name)) keys.Add(ownerName + ":" + port.Name + side);
+            }
+            keys.Add(ownerName + side);
+
+            foreach (string key in keys)
+                if (_table.TryGetValue(key, out var list))
+                    return list.Where(s => s.Proxy != null).ToList();
             return new List<SuggestionEntry>();
         }
 

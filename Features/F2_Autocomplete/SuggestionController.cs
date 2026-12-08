@@ -95,7 +95,7 @@ namespace GHDummies.Suggest
             if (Active && info.Param == _port && (info.Kind == HoverKind.Output) == _isOutput)
                 return;
 
-            var list = SuggestionData.For(info.Owner.Name, info.Kind == HoverKind.Output);
+            var list = SuggestionData.For(info.Owner.Name, PortOf(info), info.Kind == HoverKind.Output);
             if (list.Count == 0) { _delay.Stop(); _pending = null; return; }
 
             _pending = info;
@@ -184,10 +184,14 @@ namespace GHDummies.Suggest
         // Mostrar / esconder
         // ------------------------------------------------------------------
 
+        // El input/output concreto, para las claves por salida ("Hexagonal:P").
+        // Un param suelto (Point, Curve...) no tiene salidas con nombre: se usa su clave general.
+        private static IGH_Param PortOf(HoverInfo info) => info.IsFloatingParam ? null : info.Param;
+
         private static void Show(HoverInfo info)
         {
             bool isOutput = info.Kind == HoverKind.Output;
-            var list = SuggestionData.For(info.Owner.Name, isOutput);
+            var list = SuggestionData.For(info.Owner.Name, PortOf(info), isOutput);
             if (list.Count == 0) return;
 
             _ghosts.Clear();

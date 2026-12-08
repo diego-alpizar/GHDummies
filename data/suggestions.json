@@ -7,14 +7,17 @@
     "  in  = sugerencias al pasar sobre su INPUT (componentes que le dan datos).",
     "Cada sugerencia: name = nombre exacto en Grasshopper, category = pestana (para no confundir",
     "componentes con el mismo nombre), input/output = a que entrada/salida se conecta (NickName o nombre).",
-    "Si input/output no existe, se usa el primero."
+    "Si input/output no existe, se usa el primero.",
+    "Claves POR SALIDA: 'Hexagonal:P' = solo al pasar sobre la salida P de Hexagonal (NickName o nombre).",
+    "Si no hay clave por salida, se usa la general ('Hexagonal').",
+    "Las claves de la demo 'Mirror + circulos' (CLAUDE.md 12.2) van despues de los params."
   ],
 
   "Point": {
     "out": [
-      { "name": "Line",     "category": "Curve", "input": "A" },
-      { "name": "PolyLine", "category": "Curve", "input": "V" },
-      { "name": "Voronoi",  "category": "Mesh",  "input": "P" }
+      { "name": "Nurbs Curve", "category": "Curve", "input": "V" },
+      { "name": "Line",        "category": "Curve", "input": "A" },
+      { "name": "PolyLine",    "category": "Curve", "input": "V" }
     ],
     "in": [
       { "name": "Construct Point", "category": "Vector", "output": "Pt" }
@@ -75,6 +78,92 @@
     ],
     "in": [
       { "name": "Number Slider", "category": "Params" }
+    ]
+  },
+
+  "_demo": "---- Demo oficial 'Mirror + circulos' (CLAUDE.md 12.2) ----",
+
+  "Nurbs Curve": {
+    "out": [
+      { "name": "Mirror",      "category": "Transform", "input": "G" },
+      { "name": "Join Curves", "category": "Curve",     "input": "C" }
+    ]
+  },
+
+  "Mirror": {
+    "out": [
+      { "name": "Join Curves", "category": "Curve", "input": "C" }
+    ]
+  },
+
+  "Join Curves": {
+    "out": [
+      { "name": "Bounding Box",        "category": "Surface", "input": "C" },
+      { "name": "Point In Curve",      "category": "Curve",   "input": "C" },
+      { "name": "Curve Closest Point", "category": "Curve",   "input": "C" }
+    ]
+  },
+
+  "Bounding Box": {
+    "out": [
+      { "name": "Box Corners", "category": "Surface", "input": "B" }
+    ]
+  },
+
+  "Box Corners": {
+    "out": [
+      { "name": "Distance", "category": "Vector", "input": "A" }
+    ]
+  },
+
+  "Distance": {
+    "out": [
+      { "name": "Hexagonal", "category": "Vector", "input": "Ex" }
+    ]
+  },
+
+  "Hexagonal:P": {
+    "out": [
+      { "name": "Point In Curve", "category": "Curve", "input": "P" },
+      { "name": "Cull Pattern",   "category": "Sets",  "input": "L" }
+    ]
+  },
+
+  "Point In Curve:R": {
+    "out": [
+      { "name": "Cull Pattern", "category": "Sets", "input": "P" }
+    ]
+  },
+
+  "Cull Pattern": {
+    "out": [
+      { "name": "Curve Closest Point", "category": "Curve", "input": "P" },
+      { "name": "Circle",              "category": "Curve", "input": "P" }
+    ]
+  },
+
+  "Curve Closest Point:D": {
+    "out": [
+      { "name": "Bounds",        "category": "Maths", "input": "N" },
+      { "name": "Remap Numbers", "category": "Maths", "input": "V" }
+    ]
+  },
+
+  "Bounds": {
+    "out": [
+      { "name": "Remap Numbers", "category": "Maths", "input": "S" }
+    ]
+  },
+
+  "Remap Numbers": {
+    "out": [
+      { "name": "Graph Mapper", "category": "Params" }
+    ]
+  },
+
+  "Graph Mapper": {
+    "out": [
+      { "name": "Circle", "category": "Curve", "input": "R" }
     ]
   }
 }

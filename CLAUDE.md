@@ -213,7 +213,7 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 ## 10. Entregables (requisitos del profesor)
 - [ ] Presentación: objetivos, arquitectura del sistema, límites, video de uso
 - [ ] Link al repo de GitHub
-- [ ] Documentación (README con instalación, uso, arquitectura y límites; modelo: el README de Termite de iaac-maai)
+- [ ] Documentación (README con instalación, uso, arquitectura y límites; modelo: el README de Termite, https://github.com/iaac-maai/Termite — logo + frase centrados, GIF arriba, "cómo funciona en N pasos" con un GIF por paso, la definición .gh, diagramas mermaid de arquitectura, límites, instalación, estructura del repo, tabla de entregables y equipo; todas las imágenes son del plugin real)
 - [ ] Video de la herramienta en uso
 
 ## 11. Referentes (estado del arte)
