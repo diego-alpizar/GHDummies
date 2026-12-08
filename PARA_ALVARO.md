@@ -30,9 +30,9 @@ Actualizado: **martes 8 de diciembre de 2026, 16:10**. Entrega: **miércoles 9 d
 ## 3. Tus carpetas (y solo esas)
 | Puedes modificar | No toques (son de Diego) |
 |---|---|
-| `scripts/generate_clips.py` | `Core/` (Loader, HoverTracker, GhBuddyInfo) |
+| `scripts/generate_clips.py` | `Core/` (Loader, HoverTracker, GHDummiesInfo) |
 | `clips/` | `Features/F1_…`, `F2_…`, `F3_…`, `F4_…` |
-| `Features/F5_Sequence/` | `data/suggestions.json`, `GhBuddy.csproj`, `CLAUDE.md`, `actualizar.bat` |
+| `Features/F5_Sequence/` | `data/suggestions.json`, `GHDummies.csproj`, `CLAUDE.md`, `actualizar.bat` |
 | `subir_clips.bat` | |
 
 Si necesitas algo de una carpeta de Diego (por ejemplo, agregar tu función al `Loader.cs` o un evento nuevo en `HoverTracker`), **no lo edites**: escríbele por WhatsApp qué necesitas. Para F5, Diego agregará la línea `SequenceWindow.Attach(canvas);` en `Core/Loader.cs`.
@@ -150,7 +150,7 @@ La presentación, la demo y el video se hacen con **una sola definición**: `doc
 - `SequenceWindow.cs`: el `Form` sin bordes con la fila de mini-ventanas, un `Timer` a 12 fps, el resaltado y los clics. Expone **`public static void Attach(GH_Canvas canvas)`**.
 
 ### Lo que usa (sin modificarlo)
-- `GhBuddy.Preview.ClipLibrary.Find(nombre)` para obtener los cuadros del clip.
+- `GHDummies.Preview.ClipLibrary.Find(nombre)` para obtener los cuadros del clip.
 - Eventos del documento (`ObjectsAdded`, `ObjectsDeleted`, `SolutionEnd`, selección) para reconstruir o resaltar.
 - Ventanas: mismo estilo que `ClipPopup` de F1 (WinForms, sin bordes, que no robe el foco).
 

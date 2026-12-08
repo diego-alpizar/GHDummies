@@ -6,7 +6,7 @@ Actualizado: martes 8 de diciembre, 16:10.
 - [ ] Guardar la definición de la demo en `docs\demo\demo_circulos.gh`. Antes: en el componente **Point**, clic derecho → **Internalise data**.
 - [ ] Subir todo desde la terminal de VS Code:
   ```
-  cd C:\Users\diego\Documents\GhBuddy
+  cd C:\Users\diego\Documents\GHDummies
   git add docs/demo/demo_circulos.gh
   git commit -m "Demo: archivo de la definicion"
   git push

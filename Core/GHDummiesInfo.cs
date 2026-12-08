@@ -2,18 +2,18 @@ using System;
 using System.Drawing;
 using Grasshopper.Kernel;
 
-namespace GhBuddy
+namespace GHDummies
 {
     // Informacion del plugin que Grasshopper muestra (nombre, autores, version).
     // Grasshopper necesita exactamente una clase asi en cada .gha.
-    public class GhBuddyInfo : GH_AssemblyInfo
+    public class GHDummiesInfo : GH_AssemblyInfo
     {
         public override string Name => "GHDummies";
 
         public override Bitmap Icon => null;
 
         public override string Description =>
-            "Ayudante para principiantes: video-tooltips, sugerencias y ayuda de errores.";
+            "Ayudante para principiantes: video-tooltips, sugerencias, ayuda de errores, rayos X y secuencia.";
 
         // Identificador unico del plugin. No cambiarlo nunca.
         public override Guid Id => new Guid("6f3c2a9e-4b1d-4e7a-9c55-2d8e1f0b7a31");

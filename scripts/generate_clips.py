@@ -555,7 +555,7 @@ def clips_folder():
     except NameError:
         # Por si __file__ no existe: pedir la carpeta.
         import rhinoscriptsyntax as rs
-        return rs.BrowseForFolder(message="Elige la carpeta 'clips' del proyecto GhBuddy")
+        return rs.BrowseForFolder(message="Elige la carpeta 'clips' del proyecto GHDummies")
 
 
 def make_clip(view, key, func, camera, root):

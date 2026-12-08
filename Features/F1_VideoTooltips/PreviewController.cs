@@ -2,10 +2,10 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Grasshopper.GUI.Canvas;
-using GhBuddy.Hover;
-using GhBuddy.Suggest;
+using GHDummies.Hover;
+using GHDummies.Suggest;
 
-namespace GhBuddy.Preview
+namespace GHDummies.Preview
 {
     // Une el HoverTracker con la ventanita:
     // el cursor se queda 0.5 s sobre el CENTRO de un componente -> se muestra su clip.

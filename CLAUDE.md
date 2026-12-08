@@ -93,16 +93,16 @@ Objetivo: **ver qué fluye por cada cable**. Hoy Grasshopper solo dibuja los cab
 ## 3. Estructura de carpetas y dueños
 
 ```
-GhBuddy/
+GHDummies/
 ├─ CLAUDE.md                 ← este archivo (Diego)
 ├─ PARA_ALVARO.md            ← guía de Álvaro (Diego la escribe, Álvaro la lee)
-├─ GhBuddy.csproj            ← Diego
+├─ GHDummies.csproj            ← Diego
 ├─ actualizar.bat            ← Diego: git pull + dotnet build
 ├─ subir_clips.bat           ← Álvaro: sube solo sus carpetas
 │
 ├─ Core/                     ← Diego. Compartido: los demás lo USAN, no lo modifican
 │  ├─ Loader.cs              // engancha todas las funciones al canvas
-│  ├─ GhBuddyInfo.cs         // nombre, autores, versión
+│  ├─ GHDummiesInfo.cs         // nombre, autores, versión
 │  └─ HoverTracker.cs        // qué hay bajo el cursor (evento HoverChanged)
 │
 ├─ Features/
@@ -118,7 +118,7 @@ GhBuddy/
 └─ docs/                     ← README, imágenes y presentación (Diego arma, Álvaro aporta visuales)
 ```
 
-Los **namespaces** se quedaron como estaban (`GhBuddy`, `GhBuddy.Hover`, `GhBuddy.Preview`, `GhBuddy.Suggest`). Las funciones nuevas usan `GhBuddy.ErrorHelp`, `GhBuddy.XRay` y `GhBuddy.Sequence`.
+**Nombre del proyecto: GHDummies** (repo, carpeta, `.csproj`, `.gha` y namespaces). Namespaces actuales: `GHDummies`, `GHDummies.Hover`, `GHDummies.Preview`, `GHDummies.Suggest`. Las funciones nuevas usan `GHDummies.ErrorHelp`, `GHDummies.XRay` y `GHDummies.Sequence`.
 
 ## 4. Reglas para no solaparnos
 
@@ -178,7 +178,7 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 ## 7. Compilar y probar
 
 1. **.NET SDK** (versión LTS actual) desde https://dotnet.microsoft.com.
-2. Compilar con `dotnet build` (o doble clic en `actualizar.bat`, que primero hace `git pull`). Genera `bin\Debug\net8.0-windows\GhBuddy.gha` y copia `clips/` y `data/` junto a él.
+2. Compilar con `dotnet build` (o doble clic en `actualizar.bat`, que primero hace `git pull`). Genera `bin\Debug\net8.0-windows\GHDummies.gha` y copia `clips/` y `data/` junto a él.
 3. Cargar en Grasshopper: comando `GrasshopperDeveloperSettings` en Rhino 8 → agregar la carpeta `bin\Debug\net8.0-windows`. Si Windows bloquea el archivo: clic derecho → Propiedades → Desbloquear.
 4. **Cierra Rhino antes de compilar** (el `.gha` queda bloqueado mientras Rhino está abierto) y reinícialo para cargar la versión nueva.
 5. El `.csproj` usa las DLLs de `C:\Program Files\Rhino 8`. Si Rhino 8 está en otra ruta: `dotnet build -p:RhinoDir="C:\ruta\Rhino 8"`.

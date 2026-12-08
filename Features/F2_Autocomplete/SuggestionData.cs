@@ -7,7 +7,7 @@ using Grasshopper;
 using Grasshopper.Kernel;
 using Rhino;
 
-namespace GhBuddy.Suggest
+namespace GHDummies.Suggest
 {
     // Una sugerencia leida de data/suggestions.json.
     public class SuggestionEntry

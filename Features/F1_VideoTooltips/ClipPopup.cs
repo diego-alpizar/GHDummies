@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace GhBuddy.Preview
+namespace GHDummies.Preview
 {
     // Ventanita sin bordes que reproduce un clip en loop junto al cursor.
     // No roba el foco: Grasshopper sigue recibiendo el teclado y el mouse.

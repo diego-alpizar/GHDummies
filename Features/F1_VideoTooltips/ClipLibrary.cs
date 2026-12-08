@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 
-namespace GhBuddy.Preview
+namespace GHDummies.Preview
 {
     // Un clip = una lista de imagenes (frames) que se reproducen en loop.
     public class Clip
@@ -31,7 +31,7 @@ namespace GhBuddy.Preview
         private static readonly Dictionary<string, Clip> _cache =
             new Dictionary<string, Clip>(StringComparer.OrdinalIgnoreCase);
 
-        // Carpeta "clips" junto a GhBuddy.gha (bin\Debug\net8.0-windows\clips).
+        // Carpeta "clips" junto a GHDummies.gha (bin\Debug\net8.0-windows\clips).
         public static string ClipsFolder
         {
             get

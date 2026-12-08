@@ -11,8 +11,8 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <TargetExt>.gha</TargetExt>
-    <AssemblyName>GhBuddy</AssemblyName>
-    <RootNamespace>GhBuddy</RootNamespace>
+    <AssemblyName>GHDummies</AssemblyName>
+    <RootNamespace>GHDummies</RootNamespace>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <Version>0.3.0</Version>

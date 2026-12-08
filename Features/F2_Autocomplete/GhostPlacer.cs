@@ -7,7 +7,7 @@ using Grasshopper.Kernel.Undo;
 using Grasshopper.Kernel.Undo.Actions;
 using Rhino;
 
-namespace GhBuddy.Suggest
+namespace GHDummies.Suggest
 {
     // Al hacer clic en una sugerencia: crea el componente real, lo coloca y conecta el cable.
     public static class GhostPlacer

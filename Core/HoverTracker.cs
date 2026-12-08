@@ -4,7 +4,7 @@ using System.Windows.Forms;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
 
-namespace GhBuddy.Hover
+namespace GHDummies.Hover
 {
     // Que tipo de cosa hay bajo el cursor.
     public enum HoverKind

@@ -1,12 +1,12 @@
 using Grasshopper;
 using Grasshopper.Kernel;
 using Grasshopper.GUI.Canvas;
-using GhBuddy.Hover;
-using GhBuddy.Preview;
-using GhBuddy.Suggest;
+using GHDummies.Hover;
+using GHDummies.Preview;
+using GHDummies.Suggest;
 using Rhino;
 
-namespace GhBuddy
+namespace GHDummies
 {
     // Grasshopper ejecuta PriorityLoad() una sola vez, cuando carga nuestro .gha.
     // Aqui nos enganchamos al canvas (la zona donde se ponen los componentes).

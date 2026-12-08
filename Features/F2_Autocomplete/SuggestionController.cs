@@ -6,10 +6,10 @@ using System.Drawing.Imaging;
 using System.Windows.Forms;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
-using GhBuddy.Hover;
-using GhBuddy.Preview;
+using GHDummies.Hover;
+using GHDummies.Preview;
 
-namespace GhBuddy.Suggest
+namespace GHDummies.Suggest
 {
     // Una sugerencia dibujada en el canvas ("fantasma").
     public class Ghost
