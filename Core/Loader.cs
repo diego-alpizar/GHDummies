@@ -34,6 +34,7 @@ namespace GHDummies
             HoverTracker.Attach(canvas);      // fase 1: que hay bajo el cursor
             PreviewController.Attach(canvas); // fase 2: ventanita con el clip
             SuggestionController.Attach(canvas); // fase 3: sugerencias semitransparentes
+            XRay.WireInspector.Attach(canvas);   // F4a: Rayos X de cables (etiqueta de tipo y conteo)
         }
     }
 }

@@ -42,8 +42,8 @@ Repo: `https://github.com/diego-alpizar/GHDummies` (rama única `master`).
 |---|---|---|---|
 | F1 | Video-tooltips | Diego | ✅ hecha |
 | F2 | Autocompletado semitransparente | Diego | ✅ hecha |
-| F3 | Ayuda de errores con Claude | Diego | ⏳ hoy |
-| F4 | Rayos X + widget "Proceso" | Diego | ⏳ hoy (nivel básico) |
+| F3 | Ayuda de errores con Claude | Diego | ⏸ pospuesta: al final, solo si sobra tiempo (puede quedar fuera) |
+| F4 | Rayos X + widget "Proceso" | Diego | ⏳ ahora (nivel básico) |
 | F5 | Ventana "Secuencia" | Álvaro | ⏳ hoy |
 | — | Clips (estilo gráfico nuevo, sección 6) | Álvaro | ⏳ hoy, **primero** |
 
@@ -61,6 +61,8 @@ Al pasar el cursor sobre un input u output aparecen 2–3 componentes sugeridos,
 - Extra si sobra tiempo: **"Arreglar con un clic"**. Claude devuelve también un JSON con la acción (por ejemplo `{"add":"Flatten","input":"C"}`); el plugin la muestra como sugerencia semitransparente de F2 y con clic la aplica (reutiliza `GhostPlacer`).
 
 ### F4 · Rayos X + widget "Proceso" ⏳
+> **Textos en pantalla en inglés** (etiquetas, widget): "312 points", "3 branches × 5", "1 domain: from a to b", "1 closed curve". Los comentarios del código siguen en español.
+
 Objetivo: **ver qué fluye por cada cable**. Hoy Grasshopper solo dibuja los cables como línea sencilla, doble o punteada.
 
 **F4a — nivel básico (para mañana):**
@@ -189,12 +191,12 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 
 | Cuándo | Diego | Álvaro |
 |---|---|---|
-| Martes tarde | F3 (errores con Claude) · sugerencias de la demo (§12.2) | **Clips de la demo (§12.1)** con el estilo nuevo |
-| Martes noche | F4a (Rayos X básico + widget Proceso) · README | F5 (ventana Secuencia) |
+| Martes tarde | F4a (Rayos X básico + widget Proceso) · sugerencias de la demo (§12.2) | **Clips de la demo (§12.1)** con el estilo nuevo |
+| Martes noche | README · F3 (errores con Claude) **solo si sobra tiempo** | F5 (ventana Secuencia) |
 | Martes noche | Graba las tomas del video con la demo (§12.6) | Edita el video · visuales · regenera los 26 clips restantes |
 | Miércoles mañana | Integración (agrega `SequenceWindow.Attach`), ensayo, push final | Revisión de clips y video |
 
-**Si se acaba el tiempo, se recorta en este orden:** F4b (ya es trabajo futuro) → videos en la barra de herramientas (ya recortado) → widget Proceso → F5 (queda como mockup en la presentación) → sugerencias de input de F2.
+**Si se acaba el tiempo, se recorta en este orden:** F4b (ya es trabajo futuro) → videos en la barra de herramientas (ya recortado) → F3 (pospuesta; si no entra, queda como trabajo futuro en la presentación y se quita la toma 3 del video) → widget Proceso → F5 (queda como mockup en la presentación) → sugerencias de input de F2.
 
 ---
 
