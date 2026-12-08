@@ -19,6 +19,7 @@ namespace GHDummies.Sequence
     }
 
     // F5: ventana "Sequence", pegada al lado de la ventanita Process.
+    //  - El boton "Sequence" de la barra de Grasshopper la prende y la apaga (GHDSettings).
     //  - Cerrada es una barra vertical; clic en la barra para abrir o cerrar.
     //  - Clic en un componente del canvas: muestra los clips desde el paso 1 hasta ese componente
     //    (si es el 5, se ven 5 clips). El orden es el mismo de Process (ProcessOrder).
@@ -82,10 +83,19 @@ namespace GHDummies.Sequence
             // Process se crea cuando el canvas ya se dibuja: esperamos a que exista.
             canvas.CanvasPostPaintWidgets += c => EnsureWindow();
             canvas.CanvasPostPaintObjects += PaintHighlight;
+
+            // El boton "Sequence": al prenderlo aparece abierta, al apagarlo se esconde.
+            GHDSettings.Changed += (f, on) =>
+            {
+                if (f != Feature.Sequence) return;
+                if (on) EnsureWindow();
+                _window?.OnSwitch(on);
+            };
         }
 
         private static void EnsureWindow()
         {
+            if (!GHDSettings.IsOn(Feature.Sequence)) return;   // boton apagado
             if (_window != null && !_window.IsDisposed) return;
             Form editor = _canvas?.FindForm();
             if (editor == null || !editor.Visible) return;
@@ -111,6 +121,7 @@ namespace GHDummies.Sequence
             panel.VisibleChanged += OnAnchorChanged;
             panel.FormClosed += OnPanelClosed;
             owner.SizeChanged += OnAnchorChanged;
+            owner.VisibleChanged += OnAnchorChanged;
 
             _timer = new Timer { Interval = 1000 / Fps };
             _timer.Tick += OnTick;
@@ -146,6 +157,7 @@ namespace GHDummies.Sequence
                 _panel.VisibleChanged -= OnAnchorChanged;
                 _panel.FormClosed -= OnPanelClosed;
                 _owner.SizeChanged -= OnAnchorChanged;
+                _owner.VisibleChanged -= OnAnchorChanged;
             }
             base.Dispose(disposing);
         }
@@ -165,12 +177,11 @@ namespace GHDummies.Sequence
             _docking = true;
             try
             {
-                // Si Process esta minimizada (circulito) u oculta, nosotros tambien nos escondemos.
-                bool show = _panel.Visible && _panel.Width > 60;
+                bool show = _owner.Visible && GHDSettings.IsOn(Feature.Sequence);
                 if (Visible != show) Visible = show;
                 if (!show) return;
 
-                Rectangle area = _owner.RectangleToScreen(_owner.ClientRectangle), p = _panel.Bounds;
+                Rectangle area = _owner.RectangleToScreen(_owner.ClientRectangle), p = AnchorRect();
                 int wanted = Bar + (_open ? (int)Math.Round(p.Height * _ratio) : 0);
                 int roomL = p.Left - area.Left, roomR = area.Right - p.Right;
                 _left = roomL >= wanted || roomL >= roomR;   // a la izquierda, o donde haya mas espacio
@@ -178,6 +189,7 @@ namespace GHDummies.Sequence
                 int w = _open ? Math.Max(Bar + MinW, Math.Min(wanted, _left ? roomL : roomR)) : Bar;
                 int h = p.Height, y = p.Top;                 // igual de alta que Process
                 int x = _left ? p.Left - w : p.Right;
+                y = Math.Max(area.Top, Math.Min(y, area.Bottom - h));
                 x = Math.Max(area.Left, Math.Min(x, area.Right - w));
 
                 var r = new Rectangle(x, y, w, h);
@@ -185,6 +197,28 @@ namespace GHDummies.Sequence
                 Invalidate();
             }
             finally { _docking = false; }
+        }
+
+        // El lugar al que nos pegamos: Process. Si esta minimizada (circulito) u oculta, su lugar
+        // con el alto que tenia: asi Sequence funciona sola.
+        private int _anchorHeight = 178;
+
+        private Rectangle AnchorRect()
+        {
+            Rectangle p = _panel.Bounds;
+            bool full = p.Width > 60;
+            if (full) _anchorHeight = p.Height;
+            else p = new Rectangle(p.X, p.Bottom - _anchorHeight, p.Width, _anchorHeight);
+            return _panel.Visible ? p : new Rectangle(p.Right, p.Y, 0, p.Height);
+        }
+
+        // El boton de la barra cambio.
+        private void OnSwitch(bool on)
+        {
+            if (on) _open = true;
+            else SetHover(false, -1);   // quitar el resaltado del canvas
+            Dock();
+            if (on) ScrollToEnd();
         }
 
         private void Toggle()
@@ -234,7 +268,7 @@ namespace GHDummies.Sequence
 
         private void SetOpenWidth(int width)
         {
-            _ratio = Math.Max(MinW, width) / (float)Math.Max(1, _panel.Height);
+            _ratio = Math.Max(MinW, width) / (float)Math.Max(1, _anchorHeight);
             Dock();
         }
 
