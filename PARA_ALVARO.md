@@ -180,3 +180,15 @@ Copia el mensaje completo (consola del Script Editor, terminal o Grasshopper) y 
 
 ## 10. Referentes (por si preguntan)
 Dynamo Node Autocomplete (→ F2) · SmartHopper, Ant AI y gh-pilot (→ F3) · tooltips con video de Autodesk/Adobe (→ F1) · **Termite** de iaac-maai como modelo de README y video.
+
+---
+
+## 11. Conectar F5 con su botón "Sequence" (nuevo)
+Diego ya hizo los **botones on/off** de GHDummies (ver `CLAUDE.md` §13). Tu ventana Secuencia tiene su botón **Sequence**. Para conectarla, en `Features/F5_Sequence/SequenceWindow.cs`:
+```csharp
+// En Attach(canvas): mostrar solo si el botón está prendido
+if (GHDSettings.IsOn(Feature.Sequence)) Mostrar();
+// y reaccionar cuando lo prendan o apaguen:
+GHDSettings.Changed += (f, on) => { if (f == Feature.Sequence) { if (on) Mostrar(); else Ocultar(); } };
+```
+(`Mostrar` y `Ocultar` son tus métodos.) Si el usuario cierra la ventana con su ×, llama `GHDSettings.Set(Feature.Sequence, false)` para que el botón se apague también. **No modifiques** `Core/GHDSettings.cs` ni `Features/Toolbar/`: son de Diego. Todos los textos visibles, **en inglés**.

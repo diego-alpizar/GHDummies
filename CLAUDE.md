@@ -105,15 +105,18 @@ GHDummies/
 ├─ subir_clips.bat           ← Álvaro: sube solo sus carpetas
 │
 ├─ Core/                     ← Diego. Compartido: los demás lo USAN, no lo modifican
+│  ├─ GHDSettings.cs         // interruptores on/off de las 4 funciones (§13)
 │  ├─ Loader.cs              // engancha todas las funciones al canvas
 │  ├─ GHDummiesInfo.cs         // nombre, autores, versión
 │  └─ HoverTracker.cs        // qué hay bajo el cursor (evento HoverChanged)
 │
+├─ Resources/Icons/         ← Diego: PNG finales de logo y botones
 ├─ Features/
 │  ├─ F1_VideoTooltips/      ← Diego ✅  (ClipLibrary, ClipPopup, PreviewController)
 │  ├─ F2_Autocomplete/       ← Diego ✅  (SuggestionData, SuggestionController, GhostPlacer)
 │  ├─ F3_ErrorHelp/          ← Diego ⏳  (ErrorContext, ClaudeClient, ErrorPanel)
 │  ├─ F4_XRay/               ← Diego ⏳  (WireInspector, WireLabel, ProcessWidget)
+│  ├─ Toolbar/               ← Diego ✅ (botones on/off + menú GHDummies)
 │  └─ F5_Sequence/           ← Álvaro ⏳ (SequenceWindow, SequenceOrder)
 │
 ├─ data/suggestions.json     ← Diego (Álvaro propone cambios por WhatsApp)
@@ -279,3 +282,34 @@ La ventana Secuencia muestra los 15 componentes en orden con sus clips; al selec
 4. Rayos X en 3–4 cables + Flatten on/off + widget Proceso con flechas (F4).
 5. Ventana Secuencia con todos los clips; seleccionar un componente y se resalta (F5).
 6. Resultado final en Rhino + nombre del plugin + link al repo.
+
+---
+
+## 13. Botones on/off de GHDummies (decidido el 8 de diciembre)
+
+**F3 (Claude para errores) queda fuera del proyecto.** Quedan 4 funciones, cada una con un botón que se prende y apaga:
+
+| Función | Nombre en inglés | `Feature` | Icono provisional | PNG final |
+|---|---|---|---|---|
+| F1 | Clip Preview | `Feature.ClipPreview` | burbuja con ▶ | `Resources/Icons/ClipPreview.png` |
+| F2 | Smart Connect | `Feature.SmartConnect` | componente → cable punteado → fantasma | `Resources/Icons/SmartConnect.png` |
+| F4 | Wire X-Ray | `Feature.WireXRay` | cable con datos y marco de escaneo | `Resources/Icons/WireXRay.png` |
+| F5 | Sequence | `Feature.Sequence` | tira de película de 3 cuadros | `Resources/Icons/Sequence.png` |
+| Logo | GHDummies | — | búho | `Resources/Icons/Logo.png` |
+
+- **Dónde aparecen:** 4 botones toggle en la **barra de herramientas del canvas** (abrir, guardar, zoom…), con el búho delante, más un **menú "GHDummies"** en la barra de menús (con "Turn all on/off"). La cinta de pestañas de Grasshopper solo acepta componentes, por eso no van ahí.
+- **Archivos (Diego):** `Core/GHDSettings.cs` (interruptores compartidos, se recuerdan entre sesiones) y `Features/Toolbar/` (`ToolbarButtons.cs`, `ToolbarIcons.cs`).
+- Por defecto: F1, F2 y F4 prendidas; F5 apagada (para no tapar el canvas).
+- Todos los textos visibles del plugin van **en inglés**.
+
+### 13.1 Cómo conectar una función a su botón (2 líneas)
+```csharp
+// 1) Al inicio de cada evento de la función (MouseMove, Paint, Tick...):
+if (!GHDSettings.IsOn(Feature.WireXRay)) return;
+
+// 2) En su Attach(canvas): limpiar cuando la apagan (ocultar ventanas, borrar dibujos):
+GHDSettings.Changed += (f, on) => { if (f == Feature.WireXRay && !on) { /* ocultar / limpiar */ canvas.Refresh(); } };
+```
+- **F5 Sequence (Álvaro):** en `SequenceWindow.Attach`, mostrar la ventana solo si `GHDSettings.IsOn(Feature.Sequence)` y mostrar u ocultar en `GHDSettings.Changed`. No hace falta tocar nada fuera de `Features/F5_Sequence/`.
+- **F1, F2 y F4 (carpetas de Diego):** misma receta en `PreviewController`, `SuggestionController` y `WireInspector`, `WireParticles` y `ProcessWidget`. Si las conecta Álvaro, avisar antes a Diego para no editar los mismos archivos a la vez.
+- `GHDSettings` y los botones **no se modifican** al conectar; solo se usan.

@@ -38,6 +38,7 @@ namespace GHDummies
             XRay.WireParticles.Attach(canvas);   // F4a: particulas por tipo (despues del inspector: se dibujan encima)
             XRay.ProcessWidget.Attach(canvas);   // F4a: widget "Process" abajo a la derecha (flechas ‹ ›)
             Sequence.SequenceWindow.Attach(canvas); // F5: ventana Sequence (pegada a Process)
+            Toolbar.ToolbarButtons.Attach(canvas); // botones on/off de GHDummies (barra del canvas + menu)
         }
     }
 }
