@@ -26,6 +26,7 @@ Equipo: **Diego y Álvaro**. Entrega final: **miércoles 9 de diciembre de 2026*
   3. al terminar, danos una lista corta y numerada de **qué probar en Rhino/Grasshopper** y qué deberíamos ver,
   4. espera nuestro resultado antes de pasar a la siguiente fase.
 - Haz un commit de git al cerrar cada fase que funcione, con un mensaje claro.
+- **En los mensajes de commit NO agregues la línea `Co-Authored-By: Claude ...` ni ninguna otra atribución.** El autor de los commits es solo quien hace el commit (Diego o Álvaro).
 
 ### Trabajo en equipo (decidido el 8 de diciembre)
 - **Diego** (este Claude): todo el código (`*.cs`, `GhBuddy.csproj`), `data/suggestions.json`, `CLAUDE.md`, `actualizar.bat`, README y presentación.

@@ -94,7 +94,7 @@ Requisitos del profesor:
 ### Si algo sale mal
 - **`git push` dice "rejected"**: Diego subió algo antes. Haz `git pull` y luego `git push` otra vez.
 - **`git pull` dice "conflict"**: no toques nada y pídele ayuda a Claude con el mensaje completo. Como cada uno trabaja en archivos distintos, no debería pasar.
-- **Claude de Álvaro**: pregunta antes de cualquier `push` y nunca modifiques archivos fuera de `scripts/` y `clips/`, aunque parezca que ayudaría. Si ves algo que hay que cambiar en el código, escríbelo como nota para Diego.
+- **Claude de Álvaro**: pregunta antes de cualquier `push` y nunca modifiques archivos fuera de `scripts/` y `clips/`, aunque parezca que ayudaría. Si ves algo que hay que cambiar en el código, escríbelo como nota para Diego. En los mensajes de commit **no agregues** `Co-Authored-By: Claude ...` ni ninguna otra atribución.
 
 ### Quién tiene cada cosa (para no duplicar trabajo)
 
