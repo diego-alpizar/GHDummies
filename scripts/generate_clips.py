@@ -3,17 +3,19 @@
 Generador de clips para GHDummies.
 
 Que hace:
-  Para cada clip, dibuja geometria en Rhino cuadro por cuadro, captura la vista
-  Perspective a 240x160 px y guarda los PNG en clips/<clave>/frame_000.png ...
+  Para cada clip, dibuja geometria en una vista flotante cuadro por cuadro, la captura
+  a 240x160 px y guarda los PNG en clips/<clave>/frame_000.png ...
+  Los clips son genericos: cada uno explica que hace el componente con un ejemplo simple.
+  Estilo (CLAUDE.md seccion 6): lo que entra = blanco/gris, lo que sale = azul translucido.
 
 Como usarlo (Rhino 8):
   1. Abre Rhino con un ARCHIVO NUEVO y VACIO (File > New).
   2. Escribe el comando ScriptEditor.
   3. En el Script Editor: File > Open > este archivo (scripts/generate_clips.py).
   4. Pulsa el boton Run (triangulo verde) o F5.
-  5. Espera: veras los cuadros pasar en la vista Perspective. Al final dice "Listo".
+  5. Espera: veras los cuadros pasar en una vista flotante. Al final dice "Listo".
 
-El script solo borra la geometria que el mismo crea.
+El script no agrega objetos al archivo: solo los dibuja en pantalla.
 """
 
 import os
@@ -34,21 +36,29 @@ from System.Collections.Generic import List
 # ---------------------------------------------------------------------------
 
 W, H = 240, 160        # tamano de cada cuadro
-SUPER = 2              # capturamos al doble y reducimos: bordes mas suaves
-FRAMES = 24            # 24 cuadros a 12 fps = 2 segundos
+SUPER = 3              # capturamos al triple y reducimos: bordes mas suaves
+FRAMES = 36            # 36 cuadros a 12 fps = 3 segundos
 HOLD = 0.75            # la animacion termina al 75% y luego se queda quieta
-MARGIN = 0.12          # aire alrededor del objeto (12%). Menos = objeto mas grande.
+VIEW_WIDTH = 13.0      # ancho de la vista en unidades: IGUAL en todos los clips,
+                       # asi la cuadricula siempre mide lo mismo
+FRONT_WIDTH = VIEW_WIDTH / 0.815   # clips de numeros (de frente): cuadros del mismo lado en pantalla
 
-# Si quieres generar solo algunos clips, ponlos aqui, ej. ["Loft", "Curve"].
-# Vacio = generar todos.
+# Que clips generar, ej. ["Loft", "Curve"]. [] = todos.
 ONLY = []
 
-# Colores (iguales en todos los clips)
-GRAY = sd.Color.FromArgb(150, 150, 155)    # lo que entra
-BLUE = sd.Color.FromArgb(40, 110, 220)     # el objeto principal
-ORANGE = sd.Color.FromArgb(240, 130, 30)   # el resultado
-GRID = sd.Color.FromArgb(175, 175, 180)    # cuadricula del piso (se ve clarita al reducir)
-BACKGROUND = sd.Color.White
+# Estilos: cada objeto de un clip se devuelve como (geometria, estilo)
+IN = "entrada"         # lo que entra: blanco/gris mate
+GLASS = "cristal"      # el resultado (volumenes y superficies): azul translucido
+SOLID = "solido"       # el resultado (puntos y curvas): azul solido
+
+BACKGROUND = sd.Color.FromArgb(246, 248, 252)
+GRID_MINOR = sd.Color.FromArgb(214, 222, 236)   # cada 1 unidad
+GRID_MAJOR = sd.Color.FromArgb(190, 202, 224)   # cada 5 unidades
+BLUE = sd.Color.FromArgb(47, 107, 255)
+BLUE_EDGE = sd.Color.FromArgb(30, 80, 220)
+WHITE = sd.Color.FromArgb(228, 232, 240)        # volumenes de entrada
+CONTEXT = sd.Color.FromArgb(176, 186, 204)      # puntos, curvas y aristas de entrada (mas oscuro: se ven en chico)
+TEXT_GRAY = sd.Color.FromArgb(110, 122, 145)
 
 TOL = sc.doc.ModelAbsoluteTolerance
 ANG_TOL = sc.doc.ModelAngleToleranceRadians
@@ -77,19 +87,62 @@ def crv_list(curves):
     return lst
 
 
+class Smooth(object):
+    """Malla sin aristas (puntos y curvas)."""
+    def __init__(self, mesh):
+        self.mesh = mesh
+
+    def GetBoundingBox(self, accurate):
+        return self.mesh.GetBoundingBox(accurate)
+
+
+class Label(object):
+    """Texto pequeno en un punto."""
+    def __init__(self, text, pt, size=52):
+        self.text, self.pt, self.size = text, pt, size
+
+    def GetBoundingBox(self, accurate):
+        return rg.BoundingBox(self.pt, self.pt)
+
+
 def ball(pt, r=0.22):
-    """Las 'puntos' se dibujan como esferas para que se vean en 240x160."""
-    return rg.Sphere(pt, r).ToBrep()
+    """Los puntos se dibujan como esferas para que se vean en 240x160."""
+    if r < 0.01:
+        return None
+    return Smooth(rg.Mesh.CreateFromSphere(rg.Sphere(pt, r), 20, 14))
 
 
 def pipe(curve, r=0.07):
     """Las curvas se dibujan como tubos finos para que se vean."""
     if curve is None:
         return None
-    breps = rg.Brep.CreatePipe(curve, r, False, rg.PipeCapMode.Round, True, TOL, ANG_TOL)
-    if not breps:
+    if not curve.IsPolyline():
+        # Muchos tramos cortos: asi la curva se ve suave.
+        params = curve.DivideByCount(64, True)
+        pts = [curve.PointAt(p) for p in params]
+        if curve.IsClosed:
+            pts.append(pts[0])
+        curve = rg.PolylineCurve(pts_list(pts))
+    mesh = rg.Mesh.CreateFromCurvePipe(curve, r, 12, 1, rg.MeshPipeCapStyle.Dome, False)
+    return Smooth(mesh) if mesh else None
+
+
+def seg(a, b, r=0.07):
+    """Tubo recto de a hasta b."""
+    if a.DistanceTo(b) < 0.02:
         return None
-    return breps[0]
+    return pipe(rg.LineCurve(a, b), r)
+
+
+def dashed(a, b, n=10, r=0.04):
+    """Linea punteada de a hasta b: lista de (tubo, IN)."""
+    v = b - a
+    return [(seg(a + v * (i / float(n)), a + v * ((i + 0.55) / n), r), IN) for i in range(n)]
+
+
+def phase(t, a, b):
+    """Avance suave 0..1 entre los momentos a y b del clip."""
+    return ease(min(1.0, max(0.0, (t - a) / float(b - a))))
 
 
 def partial(curve, t):
@@ -102,351 +155,633 @@ def partial(curve, t):
     return curve.Trim(rg.Interval(dom.T0, dom.ParameterAt(t)))
 
 
-def wave_curve(y, amp=0.8, phase=0.0, z=0.0):
-    pts = [rg.Point3d(x, y, z + amp * math.sin(x * 0.9 + phase)) for x in range(-5, 6)]
-    return rg.Curve.CreateInterpolatedCurve(pts_list(pts), 3)
+# --- Todo se construye alineado con la cuadricula (ejes X e Y, medidas enteras) ---
+
+def P(x, y, z=0.0):
+    return rg.Point3d(x, y, z)
+
+
+def smooth_curve(points):
+    return rg.Curve.CreateInterpolatedCurve(pts_list(points), 3)
+
+
+def floor_wave():
+    """Curva ondulada sobre el piso, a lo largo de X."""
+    return smooth_curve([P(x, 1.5 * math.sin(x * math.pi / 4), 0.2) for x in range(-4, 5)])
+
+
+def section(y):
+    """Seccion ondulada (para Loft)."""
+    return smooth_curve([P(x, y, 1.0 + 0.7 * math.sin(x * 0.9 + y * 0.45)) for x in range(-3, 4)])
+
+
+def closest(curve, pt):
+    ok, param = curve.ClosestPoint(pt)
+    return curve.PointAt(param)
+
+
+def is_inside(curve, pt):
+    plane = rg.Plane(P(0, 0, pt.Z), rg.Vector3d.ZAxis)
+    return curve.Contains(pt, plane, 0.01) == rg.PointContainment.Inside
+
+
+def extruded(curve, h, cap=True):
+    """Curva extruida hacia arriba, con aristas marcadas."""
+    brep = rg.Surface.CreateExtrusion(curve, rg.Vector3d(0, 0, h)).ToBrep()
+    if cap:
+        brep = brep.CapPlanarHoles(0.01) or brep
+    brep.Faces.SplitKinkyFaces()
+    return brep
+
+
+def solid_box(x0, x1, y0, y1, z0, z1):
+    return rg.Box(rg.BoundingBox(x0, y0, z0, x1, y1, z1)).ToBrep()
+
+
+def cube(x, y, z=0.0, size=0.8, style=GLASS):
+    h = size / 2.0
+    if size < 0.05:
+        return (None, style)
+    return (solid_box(x - h, x + h, y - h, y + h, z, z + size), style)
+
+
+def bar(x, h, style, y=0.0, w=1.4):
+    """Barra vertical (numeros)."""
+    h = max(h, 0.05)
+    return (solid_box(x - w / 2, x + w / 2, y - w / 2, y + w / 2, 0, h), style)
+
+
+def wave_z(x, y, height=1.0):
+    return 1.0 + height * (0.6 * math.sin(x * 0.8) + 0.35 * math.cos(y * 0.9))
 
 
 def wave_surface(height=1.0):
-    """Superficie ondulada de 10 x 8 unidades."""
-    pts = []
-    n = 7
-    for i in range(n):
-        for j in range(n):
-            x = -5 + 10.0 * i / (n - 1)
-            y = -4 + 8.0 * j / (n - 1)
-            z = 1.0 + height * (0.9 * math.sin(x * 0.7) + 0.6 * math.cos(y * 0.9))
-            pts.append(rg.Point3d(x, y, z))
-    return rg.NurbsSurface.CreateFromPoints(pts_list(pts), n, n, 3, 3)
+    """Superficie ondulada de 8 x 6 unidades, alineada con la cuadricula."""
+    k = 7
+    pts = [P(-4 + 8.0 * i / (k - 1), -3 + 6.0 * j / (k - 1), wave_z(-4 + 8.0 * i / (k - 1), -3 + 6.0 * j / (k - 1), height))
+           for i in range(k) for j in range(k)]
+    return rg.NurbsSurface.CreateFromPoints(pts_list(pts), k, k, 3, 3)
 
 
-def grid_mesh(srf, nu, nv, noise=0.0, seed=1):
-    """Malla de nu x nv caras sobre una superficie (opcional: con ruido)."""
-    rnd = random.Random(seed)
+def quad_mesh(nx, ny, height=1.0, noise=0.0, faces=None):
+    """Malla de nx x ny caras con la misma onda. faces = cuantas caras mostrar."""
+    rnd = random.Random(5)
     mesh = rg.Mesh()
-    du, dv = srf.Domain(0), srf.Domain(1)
-    for i in range(nu + 1):
-        for j in range(nv + 1):
-            p = srf.PointAt(du.ParameterAt(float(i) / nu), dv.ParameterAt(float(j) / nv))
-            if noise > 0:
-                p = rg.Point3d(p.X, p.Y, p.Z + rnd.uniform(-noise, noise))
-            mesh.Vertices.Add(p)
-    for i in range(nu):
-        for j in range(nv):
-            a = i * (nv + 1) + j
-            b = (i + 1) * (nv + 1) + j
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x, y = -4 + 8.0 * i / nx, -3 + 6.0 * j / ny
+            mesh.Vertices.Add(P(x, y, wave_z(x, y, height) + noise * rnd.uniform(-0.7, 0.7)))
+    count = 0
+    for i in range(nx):
+        for j in range(ny):
+            if faces is not None and count >= faces:
+                break
+            a = i * (ny + 1) + j
+            b = a + ny + 1
             mesh.Faces.AddFace(a, b, b + 1, a + 1)
-    mesh.Normals.ComputeNormals()
+            count += 1
+    if count == 0:
+        return None
     mesh.Compact()
+    mesh.Normals.ComputeNormals()
     return mesh
-
-
-def faceted(mesh):
-    """Copia de la malla con caras 'planas' (se ven las facetas)."""
-    m = mesh.DuplicateMesh()
-    m.Unweld(0, True)
-    return m
-
-
-def box_mesh(size=2.0):
-    bbox = rg.BoundingBox(-size, -size, 0, size, size, 2 * size)
-    return rg.Mesh.CreateFromBox(bbox, 2, 2, 2)
-
-
-def bar(x, h, color, w=0.7, y=0.0):
-    """Barra vertical (para los clips de numeros)."""
-    h = max(h, 0.05)
-    box = rg.Box(rg.Plane.WorldXY,
-                 rg.Interval(x - w / 2, x + w / 2),
-                 rg.Interval(y - w / 2, y + w / 2),
-                 rg.Interval(0, h))
-    return (box.ToBrep(), color)
 
 
 def voronoi_cells(seeds, xmin, ymin, xmax, ymax):
     """Celdas de Voronoi simples: recortar un rectangulo con la mediatriz de cada par."""
     def clip(poly, m, d):
         out = []
-        n = len(poly)
-        for i in range(n):
-            p, q = poly[i], poly[(i + 1) % n]
+        count = len(poly)
+        for i in range(count):
+            p, q = poly[i], poly[(i + 1) % count]
             fp = (p[0] - m[0]) * d[0] + (p[1] - m[1]) * d[1]
             fq = (q[0] - m[0]) * d[0] + (q[1] - m[1]) * d[1]
             if fp <= 0:
                 out.append(p)
             if (fp <= 0) != (fq <= 0):
-                s = fp / (fp - fq)
-                out.append((p[0] + s * (q[0] - p[0]), p[1] + s * (q[1] - p[1])))
+                k = fp / (fp - fq)
+                out.append((p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])))
         return out
 
     cells = []
     for a in seeds:
         poly = [(xmin, ymin), (xmax, ymin), (xmax, ymax), (xmin, ymax)]
         for b in seeds:
-            if a is b:
-                continue
-            m = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
-            d = (b[0] - a[0], b[1] - a[1])
-            poly = clip(poly, m, d)
-            if len(poly) < 3:
-                break
+            if a is not b:
+                poly = clip(poly, ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0), (b[0] - a[0], b[1] - a[1]))
         cells.append(poly)
     return cells
 
 
 # ---------------------------------------------------------------------------
-# Los clips. Cada funcion recibe t (0..1) y devuelve [(geometria, color), ...]
+# Los clips. Cada funcion recibe t (0..1) y devuelve [(geometria, estilo), ...]
 # ---------------------------------------------------------------------------
 
-def clip_point(t):
-    rnd = random.Random(3)
-    pts = [rg.Point3d(rnd.uniform(-4.5, 4.5), rnd.uniform(-3.5, 3.5), rnd.uniform(0, 2)) for _ in range(10)]
-    k = int(round(t * len(pts)))
-    return [(ball(p, 0.3), BLUE) for p in pts[:k]]
+ZIGZAG = [(-2, -4), (-3, 0), (2, -2), (0, 3), (4, 2)]   # Nurbs Curve y PolyLine: los mismos puntos
+NUMBERS = [3.0, 5.0, 1.0, 7.0, 4.0]                    # Bounds y Remap Numbers: los mismos numeros
 
+# --- Componentes de la demo ---
+
+def clip_point(t):
+    pts = [(-3, -1), (-1, 2), (0, -2), (2, 1), (3, -2)]
+    return [(ball(P(x, y, 0.4), 0.4 * phase(t, i * 0.17, i * 0.17 + 0.3)), SOLID) for i, (x, y) in enumerate(pts)]
+
+
+def clip_nurbs_curve(t):
+    pts = [P(x, y, 0.3) for x, y in ZIGZAG]
+    items = [(ball(p, 0.28), IN) for p in pts]
+    for a, b in zip(pts[:-1], pts[1:]):
+        items += dashed(a, b, 8, 0.03)
+    crv = rg.NurbsCurve.Create(False, 3, pts_list(pts))
+    items.append((pipe(partial(crv, phase(t, 0.1, 1)), 0.13), SOLID))
+    return items
+
+
+def clip_mirror(t):
+    # Una escalera (no es simetrica: se nota que sale al reves) y un plano espejo.
+    prof = [(-4, 0), (-1, 0), (-1, 3), (-2, 3), (-2, 2), (-3, 2), (-3, 1), (-4, 1), (-4, 0)]
+    line = rg.PolylineCurve(pts_list([P(x, 1, z) for x, z in prof]))
+    brep = rg.Surface.CreateExtrusion(line, rg.Vector3d(0, -2, 0)).ToBrep().CapPlanarHoles(0.01)
+    brep.Faces.SplitKinkyFaces()
+    items = [(brep, IN)]
+    c = [P(0, -2, 0.05), P(0, 2, 0.05), P(0, 2, 4), P(0, -2, 4)]
+    for i in range(4):
+        items += dashed(c[i], c[(i + 1) % 4], 9, 0.05)
+    k = phase(t, 0.1, 0.95)
+    if k > 0.02:
+        # La copia sale del espejo y crece hacia el otro lado.
+        copy = brep.DuplicateBrep()
+        copy.Transform(rg.Transform.Scale(rg.Plane.WorldXY, -k, 1, 1))
+        items.append((copy, GLASS))
+    return items
+
+
+def clip_join_curves(t):
+    # Dos curvas sueltas (4 extremos) -> una sola curva (2 extremos).
+    gap = 1.0 * (1 - phase(t, 0.1, 0.55))
+    a = partial(floor_wave(), 0.5)
+    b = floor_wave()
+    b.Reverse()
+    b = partial(b, 0.5)
+    a.Translate(-gap, 0, 0)
+    b.Translate(gap, 0, 0)
+    if t < 0.58:
+        items = []
+        for c in (a, b):
+            items += [(pipe(c, 0.12), IN), (ball(c.PointAtStart, 0.26), IN), (ball(c.PointAtEnd, 0.26), IN)]
+        return items
+    c = floor_wave()
+    r = 0.13 + 0.1 * math.sin(math.pi * phase(t, 0.58, 1))   # "pulso" al unirse
+    return [(pipe(c, r), SOLID), (ball(c.PointAtStart, 0.28), SOLID), (ball(c.PointAtEnd, 0.28), SOLID)]
+
+
+def clip_bounding_box(t):
+    cone = rg.Cone(rg.Plane(P(0, 0, 3), rg.Vector3d(0, 0, -1)), 3, 2).ToBrep(True)
+    items = [(cone, IN)]
+    h = 3.0 * phase(t, 0.1, 0.95)
+    if h > 0.05:
+        items.append((solid_box(-2, 2, -2, 2, 0, h), GLASS))
+    return items
+
+
+def clip_box_corners(t):
+    corners = [P(x, y, z) for z in (0, 3) for x, y in ((-3, -2), (3, -2), (3, 2), (-3, 2))]
+    items = []
+    for i in range(4):
+        for a, b in ((i, (i + 1) % 4), (i + 4, (i + 1) % 4 + 4), (i, i + 4)):
+            items.append((seg(corners[a], corners[b], 0.06), IN))
+    for i, c in enumerate(corners):
+        items.append((ball(c, 0.36 * phase(t, i * 0.1, i * 0.1 + 0.28)), SOLID))
+    return items
+
+
+def clip_distance(t):
+    a, b = P(-4, 0, 0.3), P(4, 0, 0.3)
+    k = phase(t, 0.1, 0.95)
+    return [(ball(a, 0.4), IN), (ball(b, 0.4), IN),
+            (seg(a, a + (b - a) * k, 0.12), SOLID),
+            (Label("%.1f" % (8 * k), P(0, 0, 2.2)), SOLID)]
+
+
+def clip_hexagonal(t):
+    items = []
+    for i in range(-2, 3):
+        for j in range(-2, 3):
+            cx, cy = i * 1.5, math.sqrt(3) * (j + (0.5 if i % 2 else 0.0))
+            if abs(cy) > 3.6:
+                continue
+            start = 0.6 * math.hypot(cx, cy) / 5.0   # del centro hacia afuera
+            k = phase(t, start, start + 0.35)
+            if k < 0.02:
+                continue
+            ring = [P(cx + 0.9 * k * math.cos(m * math.pi / 3), cy + 0.9 * k * math.sin(m * math.pi / 3), 0.02) for m in range(7)]
+            items.append((pipe(rg.PolylineCurve(pts_list(ring)), 0.06), SOLID))
+            items.append((ball(P(cx, cy, 0.2), 0.16 * k), SOLID))
+    return items
+
+
+def clip_point_in_curve(t):
+    ring = []
+    for i in range(25):
+        a = 2 * math.pi * i / 24
+        r = 2.53
+        ring.append(P(r * math.cos(a), r * math.sin(a), 0.2))
+    crv = rg.Curve.CreateInterpolatedCurve(pts_list(ring), 3, rg.CurveKnotStyle.ChordPeriodic)
+    items = [(pipe(crv, 0.1), IN)]
+    for x in range(-3, 4):
+        for y in range(-3, 4):
+            p = P(x, y, 0.2)
+            start = 0.1 + 0.6 * (x + y + 6) / 12.0   # barrido de izquierda a derecha
+            k = phase(t, start, start + 0.2) if is_inside(crv, p) else 0
+            items.append((ball(p, 0.17 + 0.1 * k), SOLID if k > 0.02 else IN))
+    return items
+
+
+def clip_cull_pattern(t):
+    # Una lista de bolitas y un patron True/False que se repite: las False se quitan.
+    pattern = [True, True, False]
+    count = 6
+    keep = [i for i in range(count) if pattern[i % 3]]
+    out = phase(t, 0.4, 0.65)     # las False desaparecen
+    close = phase(t, 0.7, 1.0)    # la lista se cierra: quedan 4
+    gap = 2.4
+    items = []
+    for i in range(count):
+        x = (i - 2.5) * gap
+        ok = pattern[i % 3]
+        if ok:
+            x += ((keep.index(i) - 1.5) * gap - x) * close
+        size = 0.85 if ok else 0.85 * (1 - out)
+        items.append((ball(P(x, 0, 4), size), SOLID if ok and out > 0.01 else IN))
+        if t > 0.05 + i * 0.05 and (ok or out < 0.5):
+            items.append((Label(str(ok), P(x, 0, 2), 40), SOLID if ok else IN))
+    return items
+
+
+def clip_curve_closest_point(t):
+    crv = floor_wave()
+    items = [(pipe(crv, 0.1), IN)]
+    k = phase(t, 0.15, 0.9)
+    for x, y in ((-3, 2), (0, -3), (3, 4)):
+        p = P(x, y, 0.2)
+        end = p + (closest(crv, p) - p) * k
+        items += [(ball(p, 0.3), IN), (seg(p, end, 0.07), SOLID)]
+        if k > 0.02:
+            items.append((ball(end, 0.24), SOLID))
+    return items
+
+
+def clip_bounds(t):
+    xs = [-6, -4, -2, 0, 2]
+    items = [bar(x, v, IN) for x, v in zip(xs, NUMBERS)]
+    k = phase(t, 0.05, 0.5)      # 1) lineas desde el numero mas chico y el mas grande
+    for x, v in ((-2, 1), (0, 7)):
+        a = P(x, -1, v)
+        items.append((seg(a, a + rg.Vector3d((5 - x) * k, 0, 0), 0.08), SOLID))
+    g = phase(t, 0.5, 0.9)       # 2) el intervalo entre los dos
+    if g > 0.01:
+        items.append((solid_box(5, 6, -0.5, 0.5, 1, 1 + 6 * g), GLASS))
+    if k > 0.95:
+        items += [(Label("1", P(6.9, 0, 1)), SOLID), (Label("7", P(6.9, 0, 7)), SOLID)]
+    return items
+
+
+def clip_remap_numbers(t):
+    top = 4.0                    # altura que representa el "1"
+    k = phase(t, 0.2, 0.9)
+    items = []
+    for z, name in ((0.02, "0"), (top, "1")):
+        items += dashed(P(-6, -1, z), P(6, -1, z), 20, 0.05)
+        items.append((Label(name, P(-6.9, -1, z)), IN))
+    for x, v in zip((-4, -2, 0, 2, 4), NUMBERS):
+        target = top * (v - 1) / 6.0
+        items.append(bar(x, v + (target - v) * k, GLASS if k > 0.01 else IN))
+    return items
+
+
+def clip_graph_mapper(t):
+    k = phase(t, 0.1, 0.6)       # la recta se curva en S
+    count = 40
+    pts = []
+    for i in range(count + 1):
+        x = i / float(count)
+        y = x + (ease(ease(x)) - x) * k
+        pts.append(P(-5 + 10 * x, 0, 7 * y))
+    c = [P(-5, 0, 0), P(5, 0, 0), P(5, 0, 7), P(-5, 0, 7)]
+    items = [(seg(c[i], c[(i + 1) % 4], 0.08), IN) for i in range(4)]
+    items.append((pipe(smooth_curve(pts), 0.15), SOLID))
+    m = int(round(phase(t, 0.35, 1) * count))
+    items.append((seg(P(pts[m].X, 0, 0), pts[m], 0.07), IN))
+    items.append((ball(pts[m], 0.42), SOLID))
+    return items
+
+
+def clip_circle(t):
+    # Como un compas: primero se abre el radio, luego da la vuelta y dibuja el circulo.
+    radius = 4.0
+    r = radius * phase(t, 0.0, 0.35)
+    k = phase(t, 0.35, 0.95)
+    center = P(0, 0, 0.2)
+    a = 2 * math.pi * k
+    tip = center + rg.Vector3d(r * math.cos(a), r * math.sin(a), 0)
+    items = [(ball(center, 0.32), IN), (seg(center, tip, 0.1), IN)]
+    if k > 0.02:
+        circle = rg.Circle(rg.Plane(center, rg.Vector3d.ZAxis), radius)
+        crv = circle.ToNurbsCurve() if k > 0.99 else rg.ArcCurve(rg.Arc(circle, a))
+        items.append((pipe(crv, 0.14), SOLID))
+    return items
+
+
+# --- Params ---
 
 def clip_curve(t):
-    items = []
-    for i, y in enumerate([-2.5, 0, 2.5]):
-        local = min(1.0, max(0.0, t * 3 - i))  # una curva detras de otra
-        c = partial(wave_curve(y, 0.8, i * 1.2), local)
-        if c:
-            items.append((pipe(c), BLUE))
-    return items
+    return [(pipe(partial(floor_wave(), phase(t, 0, 1)), 0.14), SOLID)]
 
 
 def clip_surface(t):
-    return [(wave_surface(0.1 + 0.9 * ease(t)), BLUE)]
+    return [(wave_surface(phase(t, 0.05, 1)), GLASS)]
 
 
 def clip_mesh(t):
-    m = faceted(box_mesh(1.8))
-    m.Rotate(t * math.pi, rg.Vector3d.ZAxis, rg.Point3d.Origin)
-    return [(m, BLUE)]
+    # Una malla esta hecha de muchas caras.
+    return [(quad_mesh(8, 6, faces=int(round(48 * t))), GLASS)]
 
 
 def clip_number(t):
-    # Un "slider": la barra sube y baja suavemente.
-    v = 0.5 + 0.45 * math.sin(t * 2 * math.pi)
-    items = [bar(0, 4 * v, BLUE, w=1.4)]
-    track = rg.LineCurve(rg.Point3d(-4, -2, 0), rg.Point3d(4, -2, 0))
-    items.append((pipe(track, 0.05), GRAY))
-    items.append((ball(rg.Point3d(-4 + 8 * v, -2, 0), 0.3), BLUE))
-    return items
+    # Un numero con decimales: sube y baja sin saltos.
+    v = 2.0 + 1.5 * math.sin(2 * math.pi * t)
+    return [bar(0, v, GLASS, w=2), (Label("%.2f" % v, P(0, 0, v + 1.8)), SOLID)]
 
 
 def clip_integer(t):
-    # Numeros enteros: cubos apilados, de 1 en 1.
-    k = 1 + int(t * 6.99)
+    # Enteros: cubos de 1 en 1.
+    k = 1 + int(t * 3.99)
+    items = [cube(0, 0, i, 1.0) for i in range(k)]
+    items.append((Label(str(k), P(0, 0, k + 1.3)), SOLID))
+    return items
+
+
+def clip_number_slider(t):
+    # Arrastras la bolita y el numero cambia.
+    path = [(0.0, 0.2), (0.45, 0.9), (0.6, 0.9), (1.0, 0.6)]
+    for (t0, v0), (t1, v1) in zip(path[:-1], path[1:]):
+        if t <= t1:
+            break
+    v = v0 + (v1 - v0) * phase(t, t0, t1)
+    x = -4 + 8 * v
+    return [(seg(P(-4, 0, 0.4), P(4, 0, 0.4), 0.1), IN),
+            (seg(P(-4, 0, 0.4), P(x, 0, 0.4), 0.14), SOLID),
+            (ball(P(x, 0, 0.4), 0.45), SOLID),
+            (Label("%.1f" % (10 * v), P(x, 0, 2.0)), SOLID)]
+
+
+# --- Destinos sugeridos ---
+
+def clip_construct_point(t):
+    # Tres numeros X, Y, Z -> un punto.
+    o, a, b, c = P(-2, -2, 0.1), P(2, -2, 0.1), P(2, 2, 0.1), P(2, 2, 3)
     items = []
-    for i in range(k):
-        plane = rg.Plane(rg.Point3d(0, 0, i * 0.6), rg.Vector3d.ZAxis)
-        cube = rg.Box(plane, rg.Interval(-0.5, 0.5), rg.Interval(-0.5, 0.5), rg.Interval(0, 0.5))
-        items.append((cube.ToBrep(), BLUE))
+    for i, (p, q, name, off) in enumerate(((o, a, "X", rg.Vector3d(0, -0.9, 0)),
+                                           (a, b, "Y", rg.Vector3d(0.9, 0, 0)),
+                                           (b, c, "Z", rg.Vector3d(0.5, 0.5, 0)))):
+        k = phase(t, i * 0.26, i * 0.26 + 0.26)
+        items.append((seg(p, p + (q - p) * k, 0.09), IN))
+        if k > 0.5:
+            items.append((Label(name, p + (q - p) * 0.5 + off, 44), IN))
+    items.append((ball(c, 0.45 * phase(t, 0.75, 1)), SOLID))
+    return items
+
+
+def clip_plane_surface(t):
+    k = phase(t, 0.1, 0.95)
+    o = P(-3, -2, 0.1)
+    items = [(ball(o, 0.25), IN), (seg(o, P(3, -2, 0.1), 0.06), IN), (seg(o, P(-3, 2, 0.1), 0.06), IN)]
+    if k > 0.02:
+        srf = rg.PlaneSurface(rg.Plane(o, rg.Vector3d.ZAxis), rg.Interval(0, 6 * k), rg.Interval(0, 4 * k))
+        items.append((srf, GLASS))
     return items
 
 
 def clip_line(t):
-    a, b = rg.Point3d(-4, -2, 0.5), rg.Point3d(4, 2, 2.5)
-    items = [(ball(a), GRAY), (ball(b), GRAY)]
-    c = partial(rg.LineCurve(a, b), ease(t))
-    if c:
-        items.append((pipe(c, 0.1), ORANGE))
-    return items
+    a, b = P(0, -4, 0.3), P(0, 4, 0.3)
+    return [(ball(a, 0.4), IN), (ball(b, 0.4), IN), (seg(a, a + (b - a) * phase(t, 0.1, 0.95), 0.14), SOLID)]
 
 
 def clip_polyline(t):
-    pts = [rg.Point3d(-5 + 2 * i, (2 if i % 2 else -2), 0.5 + 0.3 * i) for i in range(6)]
-    items = [(ball(p), GRAY) for p in pts]
-    c = partial(rg.PolylineCurve(pts_list(pts)), ease(t))
-    if c:
-        items.append((pipe(c, 0.1), ORANGE))
+    pts = [P(x, y, 0.3) for x, y in ZIGZAG]
+    items = [(ball(p, 0.28), IN) for p in pts]
+    items.append((pipe(partial(rg.PolylineCurve(pts_list(pts)), phase(t, 0.05, 1)), 0.13), SOLID))
     return items
 
 
 def clip_voronoi(t):
-    rnd = random.Random(7)
-    seeds = [(rnd.uniform(-4.5, 4.5), rnd.uniform(-3.5, 3.5)) for _ in range(12)]
-    items = [(ball(rg.Point3d(s[0], s[1], 0)), GRAY) for s in seeds]
-    cells = voronoi_cells(seeds, -5, -4, 5, 4)
-    k = int(round(max(0.0, (t - 0.2) / 0.8) * len(cells)))
-    for poly in cells[:k]:
-        pts = [rg.Point3d(p[0], p[1], 0) for p in poly] + [rg.Point3d(poly[0][0], poly[0][1], 0)]
-        items.append((pipe(rg.PolylineCurve(pts_list(pts)), 0.05), ORANGE))
+    seeds = [(-3, -2), (-2, 1), (-3, 2.5), (0, -2), (-0.5, 2), (0.5, 0), (2, -1.5), (3, 0.5), (1.5, 2), (3.2, 2.5)]
+    items = [(ball(P(x, y, 0.2), 0.2), IN) for x, y in seeds]
+    for (x, y), poly in zip(seeds, voronoi_cells(seeds, -4, -3, 4, 3)):
+        # Cada celda crece desde su punto.
+        k = phase(t, 0.1, 0.95)
+        if k > 0.02:
+            ring = [P(x + (px - x) * k, y + (py - y) * k, 0.1) for px, py in poly + poly[:1]]
+            items.append((pipe(rg.PolylineCurve(pts_list(ring)), 0.06), SOLID))
     return items
 
 
 def clip_loft(t):
-    curves = [wave_curve(y, 0.9, i * 0.9, z=1.0) for i, y in enumerate([-3, -1, 1, 3])]
-    items = [(pipe(c, 0.06), GRAY) for c in curves]
-    # La superficie va creciendo: primero entre 2 curvas, luego 3, luego 4.
-    k = 1 + int(t * 3.99)
-    if k >= 2:
-        breps = rg.Brep.CreateFromLoft(crv_list(curves[:k]), rg.Point3d.Unset, rg.Point3d.Unset,
-                                       rg.LoftType.Normal, False)
+    ys = [-3, -1, 1, 3]
+    items = [(pipe(section(y), 0.07), IN) for y in ys]
+    end = -3 + 6 * phase(t, 0.1, 0.95)
+    if end > -2.9:
+        curves = [section(y) for y in ys if y < end - 0.05] + [section(end)]
+        breps = rg.Brep.CreateFromLoft(crv_list(curves), rg.Point3d.Unset, rg.Point3d.Unset, rg.LoftType.Normal, False)
         if breps:
-            items.append((breps[0], ORANGE))
+            items.append((breps[0], GLASS))
     return items
 
 
 def clip_divide_curve(t):
-    c = wave_curve(0, 1.2, 0, z=1.0)
-    items = [(pipe(c, 0.06), GRAY)]
-    params = c.DivideByCount(10, True)
-    k = int(round(t * len(params)))
-    for p in list(params)[:k]:
-        items.append((ball(c.PointAt(p), 0.25), ORANGE))
+    crv = floor_wave()
+    items = [(pipe(crv, 0.1), IN)]
+    for i, p in enumerate(crv.DivideByCount(8, True)):
+        items.append((ball(crv.PointAt(p), 0.32 * phase(t, i * 0.09, i * 0.09 + 0.25)), SOLID))
     return items
 
 
 def clip_extrude(t):
-    circle = rg.Circle(rg.Plane.WorldXY, 2.5).ToNurbsCurve()
-    items = [(pipe(circle, 0.07), GRAY)]
-    h = 4 * ease(t)
+    prof = [(-3, -2), (3, -2), (3, 0), (0, 0), (0, 2), (-3, 2), (-3, -2)]
+    line = rg.PolylineCurve(pts_list([P(x, y, 0.05) for x, y in prof]))
+    items = [(pipe(line, 0.08), IN)]
+    h = 3 * phase(t, 0.1, 0.95)
     if h > 0.05:
-        srf = rg.Surface.CreateExtrusion(circle, rg.Vector3d(0, 0, h))
-        if srf:
-            items.append((srf, ORANGE))
+        items.append((extruded(line, h, cap=False), GLASS))
     return items
 
 
 def clip_divide_surface(t):
-    srf = wave_surface(0.6)
-    items = [(srf, BLUE)]
-    n = 6
-    total = (n + 1) * (n + 1)
-    k = int(round(t * total))
-    du, dv = srf.Domain(0), srf.Domain(1)
-    count = 0
-    for i in range(n + 1):
-        for j in range(n + 1):
-            if count >= k:
-                break
-            p = srf.PointAt(du.ParameterAt(float(i) / n), dv.ParameterAt(float(j) / n))
-            items.append((ball(p, 0.2), ORANGE))
-            count += 1
+    items = [(wave_surface(), IN)]
+    for i in range(5):
+        for j in range(4):
+            start = 0.7 * (i + j) / 7.0
+            srf = items[0][0]
+            p = srf.PointAt(srf.Domain(0).ParameterAt(i / 4.0), srf.Domain(1).ParameterAt(j / 3.0))
+            items.append((ball(p, 0.26 * phase(t, start, start + 0.3)), SOLID))
     return items
 
 
 def clip_offset_surface(t):
     srf = wave_surface(0.6)
-    items = [(srf, BLUE)]
-    d = 2.2 * ease(t)
+    items = [(srf, IN)]
+    d = 1.3 * phase(t, 0.1, 0.95)
     if d > 0.05:
-        off = srf.Offset(d, TOL)
-        if off:
-            items.append((off, ORANGE))
+        items.append((srf.Offset(d, TOL), GLASS))
     return items
 
 
 def clip_mesh_surface(t):
-    srf = wave_surface(0.6)
-    if t < 0.15:
-        return [(srf, BLUE)]
-    n = 2 + int((t - 0.15) / 0.85 * 10)  # cada vez mas caras
-    return [(faceted(grid_mesh(srf, n, n)), ORANGE)]
+    # Superficie lisa -> malla de caras, cada vez mas fina.
+    if t < 0.2:
+        return [(wave_surface(), IN)]
+    k = min(4, 1 + int((t - 0.2) / 0.8 * 4))
+    return [(quad_mesh(2 * k, k + k // 2 + 1), GLASS)]
 
 
 def clip_weld_mesh(t):
-    mesh = grid_mesh(wave_surface(0.8), 8, 8)
-    if t < 0.5:
-        return [(faceted(mesh), BLUE)]   # caras separadas: se ven las facetas
-    return [(mesh, ORANGE)]              # soldada: se ve suave
+    # Caras sueltas -> comparten sus vertices y quedan soldadas.
+    k = phase(t, 0.15, 0.75)
+    done = t > 0.76
+    items = []
+    for cx in (-2, 0, 2):
+        for cy in (-1, 1):
+            h = 0.7 + 0.3 * k
+            face = rg.Mesh()
+            for dx, dy in ((-h, -h), (h, -h), (h, h), (-h, h)):
+                face.Vertices.Add(P(cx + dx, cy + dy, 0.2))
+                if not done:
+                    items.append((ball(P(cx + dx, cy + dy, 0.2), 0.16), IN))
+            face.Faces.AddFace(0, 1, 2, 3)
+            face.Normals.ComputeNormals()
+            items.append((face, GLASS if done else IN))
+    if done:
+        r = 0.18 + 0.12 * math.sin(math.pi * phase(t, 0.76, 1))
+        items += [(ball(P(x, y, 0.2), r), SOLID) for x in (-3, -1, 1, 3) for y in (-2, 0, 2)]
+    return items
 
 
 def clip_smooth_mesh(t):
-    mesh = grid_mesh(wave_surface(0.4), 14, 14, noise=0.6, seed=5)
-    steps = int(ease(t) * 12)
-    for _ in range(steps):
-        mesh.Smooth(0.5, False, False, True, True, rg.SmoothingCoordinateSystem.World)
-    mesh.Normals.ComputeNormals()
-    return [(mesh, ORANGE if steps > 0 else BLUE)]
+    k = phase(t, 0.15, 0.95)
+    return [(quad_mesh(12, 9, 0.8, 1.2 * (1 - k)), GLASS if k > 0.01 else IN)]
 
 
 def clip_deconstruct_mesh(t):
-    mesh = box_mesh(1.8)
-    mesh.FaceNormals.ComputeFaceNormals()
-    s = 1.5 * ease(t)  # las caras se separan
+    # La malla se abre en sus partes: caras (cristal) y vertices (puntos).
+    s = 1.0 * phase(t, 0.15, 0.95)
+    z0 = 0.8
     items = []
-    for fi in range(mesh.Faces.Count):
-        f = mesh.Faces[fi]
-        n = mesh.FaceNormals[fi]
-        move = rg.Vector3d(n.X, n.Y, n.Z) * s
-        piece = rg.Mesh()
-        ids = [f.A, f.B, f.C, f.D] if f.IsQuad else [f.A, f.B, f.C]
-        for vi in ids:
-            v = mesh.Vertices[vi]
-            piece.Vertices.Add(rg.Point3d(v.X, v.Y, v.Z) + move)
-        if f.IsQuad:
-            piece.Faces.AddFace(0, 1, 2, 3)
-        else:
-            piece.Faces.AddFace(0, 1, 2)
-        piece.Normals.ComputeNormals()
-        items.append((piece, BLUE))
-    if t > 0.3:
-        for i in range(mesh.Vertices.Count):
-            v = mesh.Vertices[i]
-            items.append((ball(rg.Point3d(v.X, v.Y, v.Z), 0.15), ORANGE))
+    v = [P(x, y, z) for z in (z0, z0 + 1.5) for x, y in ((-2, -1), (2, -1), (2, 1), (-2, 1))]
+    faces = [((0, 1, 2, 3), (0, 0, -0.6)), ((4, 5, 6, 7), (0, 0, 1)), ((0, 1, 5, 4), (0, -1, 0)),
+             ((1, 2, 6, 5), (1, 0, 0)), ((2, 3, 7, 6), (0, 1, 0)), ((3, 0, 4, 7), (-1, 0, 0))]
+    for ids, d in faces:
+        m = rg.Mesh()
+        for i in ids:
+            m.Vertices.Add(v[i] + rg.Vector3d(d[0], d[1], d[2]) * s)
+        m.Faces.AddFace(0, 1, 2, 3)
+        m.Normals.ComputeNormals()
+        items.append((m, GLASS if s > 0.01 else IN))
+    if s > 0.01:
+        items += [(ball(p, 0.2), SOLID) for p in v]
     return items
 
 
 def clip_series(t):
-    # Serie: start + step * i. Aparece una barra por paso.
-    k = 1 + int(t * 8.99)
-    return [bar(-4.5 + i * 1.1, 0.4 + 0.4 * i, ORANGE) for i in range(k)]
+    # Start + Step: cada numero suma lo mismo que el anterior.
+    items = []
+    for i in range(6):
+        k = phase(t, i * 0.14, i * 0.14 + 0.28)
+        if k > 0.01:
+            items.append(bar(-5 + 2 * i, (i + 1) * k, GLASS))
+        if k > 0.9:
+            items.append((Label(str(i + 1), P(-5 + 2 * i, 0, i + 1.8), 44), SOLID))
+    return items
 
 
 def clip_range(t):
-    # Range: dividir un intervalo en partes iguales (cada vez mas partes).
-    items = [(pipe(rg.LineCurve(rg.Point3d(-5, 0, 0), rg.Point3d(5, 0, 0)), 0.05), GRAY)]
-    n = 1 + int(t * 9.99)
-    for i in range(n + 1):
-        items.append((ball(rg.Point3d(-5 + 10.0 * i / n, 0, 0), 0.25), ORANGE))
+    # Un intervalo de 0 a 1 dividido en partes iguales.
+    items = [(seg(P(-6, 0, 3), P(6, 0, 3), 0.1), IN)]
+    for x, name, style in ((-6, "0", IN), (6, "1", IN)):
+        items.append((Label(name, P(x, 0, 1.4)), style))
+    for i in range(7):
+        items.append((ball(P(-6 + 2 * i, 0, 3), 0.5 * phase(t, i * 0.11, i * 0.11 + 0.28)), SOLID))
     return items
 
 
 def clip_multiplication(t):
-    base = [1.0, 1.6, 0.8, 2.0, 1.2, 1.8, 0.6, 1.4]
-    f = 1 + 1.2 * ease(t)
-    items = []
-    for i, h in enumerate(base):
-        x = -4.2 + i * 1.2
-        items.append(bar(x - 0.25, h, GRAY, w=0.4))
-        items.append(bar(x + 0.25, h * f, ORANGE, w=0.4))
+    # 3 x 2 = 6: la fila de 3 cubos aparece 2 veces.
+    items = [cube(x, -1, 0, 1.6, IN if t < 0.45 else GLASS) for x in (-2, 0, 2)]
+    k = phase(t, 0.3, 0.75)
+    if t >= 0.45 or k > 0.05:
+        items += [cube(x, -1 + 2 * k, 0, 1.6, GLASS) for x in (-2, 0, 2)]
+    items.append((Label("3 x 2 = 6" if t > 0.75 else "3 x 2", P(0, 0, 4.4)), SOLID))
     return items
 
 
 def clip_random(t):
-    rnd = random.Random(11 + int(t * 6))  # cambia cada pocos cuadros
-    return [bar(-4.5 + i * 1.0, rnd.uniform(0.3, 4.0), ORANGE) for i in range(10)]
+    # Numeros al azar: cambian y al final se quedan quietos.
+    step = min(5, int(t * 6))
+    k = min(1.0, (t * 6 - step) * 2) if step < 5 else min(1.0, (t * 6 - 5) * 2)
+    old, new = random.Random(10 + step), random.Random(11 + step)
+    items = []
+    for x in range(-6, 7, 2):
+        a, b = old.uniform(0.5, 7), new.uniform(0.5, 7)
+        items.append(bar(x, a + (b - a) * ease(k), GLASS))
+    return items
 
 
-# clave (= nombre del componente en Grasshopper) -> (funcion, tipo de camara)
+# Clips de numeros y listas: se ven de frente, como una grafica.
+FRONT = ["Cull Pattern", "Bounds", "Remap Numbers", "Graph Mapper", "Series", "Range", "Random"]
+
+# clave (= nombre exacto del componente en Grasshopper) -> funcion
 CLIPS = [
-    # Params (Geometry + Primitive)
-    ("Point", clip_point, "3d"),
-    ("Curve", clip_curve, "3d"),
-    ("Surface", clip_surface, "3d"),
-    ("Mesh", clip_mesh, "3d"),
-    ("Number", clip_number, "front"),
-    ("Integer", clip_integer, "front"),
+    # Componentes de la demo
+    ("Point", clip_point),
+    ("Nurbs Curve", clip_nurbs_curve),
+    ("Mirror", clip_mirror),
+    ("Join Curves", clip_join_curves),
+    ("Bounding Box", clip_bounding_box),
+    ("Box Corners", clip_box_corners),
+    ("Distance", clip_distance),
+    ("Hexagonal", clip_hexagonal),
+    ("Point In Curve", clip_point_in_curve),
+    ("Cull Pattern", clip_cull_pattern),
+    ("Curve Closest Point", clip_curve_closest_point),
+    ("Bounds", clip_bounds),
+    ("Remap Numbers", clip_remap_numbers),
+    ("Graph Mapper", clip_graph_mapper),
+    ("Circle", clip_circle),
+    # Params
+    ("Curve", clip_curve),
+    ("Surface", clip_surface),
+    ("Mesh", clip_mesh),
+    ("Number", clip_number),
+    ("Integer", clip_integer),
+    ("Number Slider", clip_number_slider),
     # Destinos sugeridos
-    ("Line", clip_line, "3d"),
-    ("PolyLine", clip_polyline, "3d"),
-    ("Voronoi", clip_voronoi, "top"),
-    ("Loft", clip_loft, "3d"),
-    ("Divide Curve", clip_divide_curve, "3d"),
-    ("Extrude", clip_extrude, "3d"),
-    ("Divide Surface", clip_divide_surface, "3d"),
-    ("Offset Surface", clip_offset_surface, "3d"),
-    ("Mesh Surface", clip_mesh_surface, "3d"),
-    ("Weld Mesh", clip_weld_mesh, "3d"),
-    ("Smooth Mesh", clip_smooth_mesh, "3d"),
-    ("Deconstruct Mesh", clip_deconstruct_mesh, "3d"),
-    ("Series", clip_series, "front"),
-    ("Range", clip_range, "front"),
-    ("Multiplication", clip_multiplication, "front"),
-    ("Random", clip_random, "front"),
+    ("Construct Point", clip_construct_point),
+    ("Plane Surface", clip_plane_surface),
+    ("Line", clip_line),
+    ("PolyLine", clip_polyline),
+    ("Voronoi", clip_voronoi),
+    ("Loft", clip_loft),
+    ("Divide Curve", clip_divide_curve),
+    ("Extrude", clip_extrude),
+    ("Divide Surface", clip_divide_surface),
+    ("Offset Surface", clip_offset_surface),
+    ("Mesh Surface", clip_mesh_surface),
+    ("Weld Mesh", clip_weld_mesh),
+    ("Smooth Mesh", clip_smooth_mesh),
+    ("Deconstruct Mesh", clip_deconstruct_mesh),
+    ("Series", clip_series),
+    ("Range", clip_range),
+    ("Multiplication", clip_multiplication),
+    ("Random", clip_random),
 ]
 
 
@@ -455,72 +790,157 @@ CLIPS = [
 # ---------------------------------------------------------------------------
 
 def setup_view():
-    view = sc.doc.Views.Find("Perspective", False) or sc.doc.Views.ActiveView
-    sc.doc.Views.ActiveView = view
-    vp = view.ActiveViewport
-    mode = Rhino.Display.DisplayModeDescription.FindByName("Shaded")
+    """Vista flotante nueva, con la misma proporcion que los clips (asi nada se recorta)."""
+    rect = sd.Rectangle(60, 60, W * SUPER, H * SUPER)
+    view = sc.doc.Views.Add("GHDummies clips", Rhino.Display.DefinedViewportProjection.Perspective, rect, True)
+    view.ActiveViewport.Size = sd.Size(W * SUPER, H * SUPER)
+    mode = Rhino.Display.DisplayModeDescription.GetDisplayMode(
+        Rhino.Display.DisplayModeDescription.ShadedId)
     if mode:
-        vp.DisplayMode = mode
+        view.ActiveViewport.DisplayMode = mode
+    view.ActiveViewport.ConstructionGridVisible = False
+    view.ActiveViewport.ConstructionAxesVisible = False
+    view.ActiveViewport.WorldAxesVisible = False
     return view
 
 
-def clip_bbox(func):
-    """Caja que contiene la geometria del clip al inicio, a la mitad y al final."""
-    bbox = rg.BoundingBox.Empty
-    for t in (0.0, 0.25, 0.5, 0.75, 1.0):
-        for geo, _ in func(t):
+def clip_extents(func):
+    """Puntos extremos de todos los objetos del clip en varios momentos (para revisar que quepan)."""
+    points = []
+    for i in range(9):
+        for geo, _ in func(i / 8.0):
             if geo is not None:
-                bbox = rg.BoundingBox.Union(bbox, geo.GetBoundingBox(True))
-    if not bbox.IsValid:
-        bbox = rg.BoundingBox(-5, -4, 0, 5, 4, 3)
-    # Un poco de aire alrededor (cajas nuevas: en Rhino las cajas son "structs")
-    d = bbox.Diagonal * MARGIN
-    mn, mx = bbox.Min, bbox.Max
-    return rg.BoundingBox(mn.X - d.X, mn.Y - d.Y, mn.Z - d.Z, mx.X + d.X, mx.Y + d.Y, mx.Z + d.Z)
+                if isinstance(geo, Smooth):
+                    points.extend(rg.Point3d(v) for v in geo.mesh.Vertices)
+                else:
+                    points.extend(geo.GetBoundingBox(True).GetCorners())
+    return points
 
 
-def set_camera(view, kind, bbox):
-    """Direccion de la camara segun el tipo, y zoom ajustado al objeto."""
+def set_camera(view, front):
+    """Dos camaras fijas (isometrica y de frente), con la misma cuadricula siempre."""
     vp = view.ActiveViewport
-    vp.ChangeToPerspectiveProjection(True, 50)
-    c = bbox.Center
-    if kind == "front":
-        direction = rg.Vector3d(4, -22, 9)
-    elif kind == "top":
-        direction = rg.Vector3d(0, -6, 24)
-    else:
-        direction = rg.Vector3d(16, -22, 14)
-    vp.SetCameraLocations(c, c + direction)
-    vp.ZoomBoundingBox(bbox)
+    # isometrica: giro 45, elevacion 35
+    toward = rg.Vector3d(0, -1, 0) if front else rg.Vector3d(1, -1, 0.99)
+    toward.Unitize()
+    right = rg.Vector3d.CrossProduct(rg.Vector3d.ZAxis, toward)
+    right.Unitize()
+    up = rg.Vector3d.CrossProduct(toward, right)
+    target = P(0, 0, 3.5) if front else P(0, 0, 1)
+    half_w = (FRONT_WIDTH if front else VIEW_WIDTH) / 2
+    half_h = half_w * H / W
+
+    vp.ChangeToParallelProjection(True)
+    vp.SetCameraLocations(target, target + toward * 60)
+    vp.CameraUp = up
+    info = Rhino.DocObjects.ViewportInfo(vp)
+    info.SetFrustum(-half_w, half_w, -half_h, half_h, 1, 200)
+    vp.SetViewProjection(info, True)
+
+    def outside(points):
+        """True si algo del clip se sale del cuadro."""
+        for p in points:
+            v = p - target
+            if abs(v * right) > half_w or abs(v * up) > half_h:
+                return True
+        return False
+    return outside
 
 
-def grid_curves(bbox, step=1.0):
-    """Lineas de la cuadricula del piso (z = 0), un poco mas grande que el objeto."""
-    x0 = math.floor(bbox.Min.X / step - 2) * step
-    x1 = math.ceil(bbox.Max.X / step + 2) * step
-    y0 = math.floor(bbox.Min.Y / step - 2) * step
-    y1 = math.ceil(bbox.Max.Y / step + 2) * step
-    z = min(0.0, bbox.Min.Z) - 0.01
-    lines = []
-    x = x0
-    while x <= x1 + 1e-6:
-        lines.append(rg.LineCurve(rg.Point3d(x, y0, z), rg.Point3d(x, y1, z)))
-        x += step
-    y = y0
-    while y <= y1 + 1e-6:
-        lines.append(rg.LineCurve(rg.Point3d(x0, y, z), rg.Point3d(x1, y, z)))
-        y += step
-    return lines
+def material(color, transparency=0.0, glow=0.6):
+    """Luz suave: una parte del color brilla sola (glow) y el resto depende de la luz."""
+    def part(k):
+        return sd.Color.FromArgb(int(color.R * k), int(color.G * k), int(color.B * k))
+    m = Rhino.Display.DisplayMaterial(part(1 - glow), transparency)
+    m.Emission = part(glow)
+    m.Specular = sd.Color.Black
+    return m
 
 
-def add(geo, color):
-    attr = Rhino.DocObjects.ObjectAttributes()
-    attr.ColorSource = Rhino.DocObjects.ObjectColorSource.ColorFromObject
-    attr.ObjectColor = color
-    return sc.doc.Objects.Add(geo, attr)
+class Painter(object):
+    """Dibuja un cuadro en la vista, sin agregar objetos al archivo."""
+
+    def __init__(self, view):
+        self.vp_id = view.ActiveViewportID
+        self.front = False     # True = cuadricula en la pared en vez del piso
+        self.opaque, self.glass, self.labels = [], [], []
+        self.m_white = material(WHITE, 0, 0.88)
+        self.m_context = material(CONTEXT)
+        self.m_blue = material(BLUE)
+        self.m_glass = material(BLUE, 0.6, 0.7)
+
+    def load(self, items):
+        """Prepara las mallas del cuadro: [(malla, aristas, estilo), ...]."""
+        self.opaque, self.glass, self.labels = [], [], []
+        for geo, style in items:
+            if geo is None:
+                continue
+            if isinstance(geo, Label):
+                self.labels.append((geo.text, geo.pt, geo.size, TEXT_GRAY if style == IN else BLUE_EDGE))
+                continue
+            edges, mesh_wires = [], False
+            if isinstance(geo, Smooth):
+                mesh = geo.mesh
+                mat = self.m_context if style == IN else self.m_blue
+            else:
+                if isinstance(geo, rg.Mesh):
+                    mesh, mesh_wires = geo, True
+                else:
+                    brep = geo if isinstance(geo, rg.Brep) else geo.ToBrep()
+                    mesh = rg.Mesh()
+                    for part in rg.Mesh.CreateFromBrep(brep, rg.MeshingParameters.QualityRenderMesh):
+                        mesh.Append(part)
+                    edges = [e.DuplicateCurve() for e in brep.Edges]
+                mat = {IN: self.m_white, GLASS: self.m_glass, SOLID: self.m_blue}[style]
+            color = CONTEXT if style == IN else BLUE_EDGE
+            row = (mesh, mat, edges, mesh_wires, color)
+            (self.glass if style == GLASS and not isinstance(geo, Smooth) else self.opaque).append(row)
+
+    def on_bbox(self, sender, e):
+        e.IncludeBoundingBox(rg.BoundingBox(-30, -30, -30, 30, 30, 30))
+
+    def on_pre(self, sender, e):
+        if e.Viewport.Id != self.vp_id:
+            return
+        e.Display.ClearFrameBuffer(BACKGROUND)
+        for i in range(-25, 26):
+            color = GRID_MAJOR if i % 5 == 0 else GRID_MINOR
+            if self.front:
+                lines = (P(i, 5, -25), P(i, 5, 25)), (P(-25, 5, i), P(25, 5, i))
+            else:
+                lines = (P(i, -25), P(i, 25)), (P(-25, i), P(25, i))
+            for p, q in lines:
+                e.Display.DrawLine(p, q, color, 2)
+
+    def on_post(self, sender, e):
+        if e.Viewport.Id != self.vp_id:
+            return
+        # Primero lo opaco y al final el cristal, para que se vea a traves de el.
+        for group in (self.opaque, self.glass):
+            for mesh, mat, edges, mesh_wires, color in group:
+                e.Display.DrawMeshShaded(mesh, mat)
+                for c in edges:
+                    e.Display.DrawCurve(c, color, 3)
+                if mesh_wires:
+                    e.Display.DrawMeshWires(mesh, color, 1)
+        for text, pt, size, color in self.labels:
+            e.Display.Draw2dText(text, color, pt, True, size, "Segoe UI Semibold")
+
+    def start(self):
+        dp = Rhino.Display.DisplayPipeline
+        self._handlers = (self.on_bbox, self.on_pre, self.on_post)   # las mismas para quitarlas luego
+        dp.CalculateBoundingBox += self._handlers[0]
+        dp.PreDrawObjects += self._handlers[1]
+        dp.PostDrawObjects += self._handlers[2]
+
+    def stop(self):
+        dp = Rhino.Display.DisplayPipeline
+        dp.CalculateBoundingBox -= self._handlers[0]
+        dp.PreDrawObjects -= self._handlers[1]
+        dp.PostDrawObjects -= self._handlers[2]
 
 
-def capture(view, path):
+def capture(view):
     view.Redraw()
     vc = Rhino.Display.ViewCapture()
     vc.Width = W * SUPER
@@ -529,12 +949,12 @@ def capture(view, path):
     vc.DrawAxes = False
     vc.DrawGrid = False
     vc.DrawGridAxes = False
-    vc.TransparentBackground = True   # fondo transparente: luego ponemos blanco
+    vc.TransparentBackground = False  # el fondo lo pinta Painter
     big = vc.CaptureToBitmap(view)
     if big is None:
         raise Exception("No se pudo capturar la vista")
 
-    # Fondo blanco + reducir al tamano final con buena calidad.
+    # Reducir al tamano final con buena calidad.
     out = sd.Bitmap(W, H)
     g = sd.Graphics.FromImage(out)
     g.Clear(BACKGROUND)
@@ -543,8 +963,7 @@ def capture(view, path):
     g.Dispose()
     big.Dispose()
 
-    out.Save(path, System.Drawing.Imaging.ImageFormat.Png)
-    out.Dispose()
+    return out
 
 
 def clips_folder():
@@ -558,35 +977,29 @@ def clips_folder():
         return rs.BrowseForFolder(message="Elige la carpeta 'clips' del proyecto GHDummies")
 
 
-def make_clip(view, key, func, camera, root):
+def make_clip(view, painter, key, func, root):
+    painter.front = key in FRONT
+    outside = set_camera(view, painter.front)
+    if outside(clip_extents(func)):
+        print("  AVISO: " + key + " se sale del cuadro")
+
+    # Primero capturar todo a una lista; si algo falla, los cuadros viejos no se pierden.
     folder = os.path.join(root, key.replace(":", "."))
-    if not os.path.isdir(folder):
-        os.makedirs(folder)
-    # Borrar cuadros viejos de este clip
-    for name in os.listdir(folder):
-        if name.startswith("frame_") and name.endswith(".png"):
-            os.remove(os.path.join(folder, name))
-
-    bbox = clip_bbox(func)
-    set_camera(view, camera, bbox)
-
-    # La cuadricula del piso se pone una vez y se queda en todos los cuadros del clip.
-    grid_ids = [add(line, GRID) for line in grid_curves(bbox)]
+    frames = []
     try:
         for i in range(FRAMES):
-            t = min(1.0, i / (FRAMES * HOLD))
-            ids = []
-            try:
-                for geo, color in func(t):
-                    if geo is not None:
-                        ids.append(add(geo, color))
-                capture(view, os.path.join(folder, "frame_%03d.png" % i))
-            finally:
-                for oid in ids:
-                    sc.doc.Objects.Delete(oid, True)
+            painter.load(func(min(1.0, i / (FRAMES * HOLD))))
+            frames.append(capture(view))
+        if not os.path.isdir(folder):
+            os.makedirs(folder)
+        for name in os.listdir(folder):
+            if name.startswith("frame_") and name.endswith(".png"):
+                os.remove(os.path.join(folder, name))
+        for i, bmp in enumerate(frames):
+            bmp.Save(os.path.join(folder, "frame_%03d.png" % i), System.Drawing.Imaging.ImageFormat.Png)
     finally:
-        for oid in grid_ids:
-            sc.doc.Objects.Delete(oid, True)
+        for bmp in frames:
+            bmp.Dispose()
 
 
 def main():
@@ -600,19 +1013,28 @@ def main():
         return
     print("GHDummies: guardando clips en " + root)
 
+    previous = sc.doc.Views.ActiveView
     view = setup_view()
+    painter = Painter(view)
     done, failed = 0, []
-    for key, func, camera in CLIPS:
-        if ONLY and key not in ONLY:
-            continue
-        try:
-            make_clip(view, key, func, camera, root)
-            done += 1
-            print("  ok  " + key)
-        except Exception as ex:
-            failed.append(key)
-            print("  ERROR en " + key + ": " + str(ex))
-        Rhino.RhinoApp.Wait()  # deja respirar a Rhino entre clips
+    painter.start()
+    try:
+        for key, func in CLIPS:
+            if ONLY and key not in ONLY:
+                continue
+            try:
+                make_clip(view, painter, key, func, root)
+                done += 1
+                print("  ok  " + key)
+            except Exception as ex:
+                failed.append(key)
+                print("  ERROR en " + key + ": " + str(ex))
+            Rhino.RhinoApp.Wait()  # deja respirar a Rhino entre clips
+    finally:
+        painter.stop()
+        view.Close()
+        if previous:
+            sc.doc.Views.ActiveView = previous
 
     sc.doc.Views.Redraw()
     print("GHDummies: Listo. %d clips generados." % done)
