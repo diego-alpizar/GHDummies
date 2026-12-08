@@ -23,15 +23,17 @@ namespace GHDummies.XRay
 
     public static class WireThumbnail
     {
-        private const int MaxCurves = 80;       // no muestrear miles de curvas
+        private const int MaxCurves = 2000;     // tope de curvas dibujadas (el nivel completo las dibuja todas)
         private const int MaxCurveList = 3000;  // curvas que juntamos antes de resumir
         private const int CurveSamples = 28;    // puntos por curva
         private const int MaxDots = 5000;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        // Detalle segun el nivel de zoom: 0 = resumida, 1 = media, 2 = detallada.
-        private static readonly int[] BinByLevel  = { 4, 7, 12 };   // cuadricula NxN para resumir
-        private static readonly int[] BarsByLevel = { 10, 20, 40 }; // barras en graficas de numeros
+        // Detalle segun el nivel: 0 = resumida, 1 = media, 2 = detallada, 3 = COMPLETA (todo, sin resumir;
+        // la usa el panel Process para ver el modelo entero).
+        private static readonly int[] BinByLevel  = { 4, 7, 12, 1000 };  // cuadricula NxN para resumir (1000 = nunca)
+        private static readonly int[] BarsByLevel = { 10, 20, 40, 60 };  // barras en graficas de numeros
+        public const int FullLevel = 3;
 
         // Valores del nivel actual (se ponen al empezar Build).
         [ThreadStatic] private static int BinCells;
@@ -40,7 +42,7 @@ namespace GHDummies.XRay
 
         public static Thumb Build(DataKind kind, List<object> items, int level = 0)
         {
-            level = Math.Max(0, Math.Min(2, level));
+            level = Math.Max(0, Math.Min(FullLevel, level));
             BinCells = BinByLevel[level];
             MaxBars = BarsByLevel[level];
 
@@ -126,10 +128,12 @@ namespace GHDummies.XRay
 
             if (dots.Count > MaxShown) dots = Bin(dots, p => p, bb);
             if (curveList.Count > MaxShown) curveList = Bin(curveList, c => c.GetBoundingBox(false).Center, bb);
+            // Muchas curvas pequenas (celdas, circulos): menos puntos por curva, se ven igual y es mas rapido.
+            int samples = curveList.Count > 500 ? 10 : curveList.Count > 40 ? 14 : CurveSamples;
             foreach (var c in curveList)
             {
                 if (curves >= MaxCurves) break;
-                lines.Add(Sample(c));
+                lines.Add(Sample(c, samples));
                 curves++;
             }
 
@@ -171,11 +175,11 @@ namespace GHDummies.XRay
             }
         }
 
-        private static List<Point3d> Sample(Curve c)
+        private static List<Point3d> Sample(Curve c, int n = CurveSamples)
         {
             var pts = new List<Point3d>();
-            for (int i = 0; i <= CurveSamples; i++)
-                pts.Add(c.PointAt(c.Domain.ParameterAt(i / (double)CurveSamples)));
+            for (int i = 0; i <= n; i++)
+                pts.Add(c.PointAt(c.Domain.ParameterAt(i / (double)n)));
             return pts;
         }
 
@@ -245,6 +249,47 @@ namespace GHDummies.XRay
                 bool val = v[(int)((long)i * v.Count / n)];
                 var p = new PointF((i % cols + 0.5f) / cols, 1 - (i / cols + 0.5f) / rows);
                 (val ? t.Dots : t.Hollow).Add(p);
+            }
+        }
+
+        // Dibuja las lineas y puntos de la miniatura dentro de "area" (y hacia arriba, como en Rhino).
+        // "u" = unidad de grosor (1 = tamano normal). Lo usan las particulas y el widget Proceso.
+        // "dotScale" agranda solo los puntos (el panel Process usa 1.6).
+        public static void Draw(Graphics g, Thumb t, RectangleF area, Color c, float u, float dotScale = 1f)
+        {
+            float x0 = area.X, y0 = area.Y, w = area.Width, h = area.Height;
+            PointF Map(PointF q) => new PointF(x0 + q.X * w, y0 + (1 - q.Y) * h);
+
+            float lineW = t.Bars ? Math.Max(0.6f * u, w / Math.Max(1, t.Lines.Count) * 0.45f) : 0.75f * u;
+            using (var pen = new Pen(c, lineW) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+            {
+                if (!t.Bars)
+                {
+                    pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                    pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                }
+                foreach (PointF[] line in t.Lines)
+                {
+                    if (line.Length < 2) continue;
+                    g.DrawLines(pen, Array.ConvertAll(line, Map));
+                }
+            }
+
+            int nDots = t.Dots.Count + t.Hollow.Count;
+            float r0 = (nDots > 60 ? 0.6f * u : nDots > 25 ? 0.85f * u : nDots > 12 ? 1.25f * u : 1.6f * u) * dotScale;
+            using (var fill = new SolidBrush(c))
+            using (var ring = new Pen(c, 0.5f * u))
+            {
+                foreach (PointF q in t.Dots)
+                {
+                    PointF s = Map(q);
+                    g.FillEllipse(fill, s.X - r0, s.Y - r0, 2 * r0, 2 * r0);
+                }
+                foreach (PointF q in t.Hollow)
+                {
+                    PointF s = Map(q);
+                    g.DrawEllipse(ring, s.X - r0, s.Y - r0, 2 * r0, 2 * r0);
+                }
             }
         }
 

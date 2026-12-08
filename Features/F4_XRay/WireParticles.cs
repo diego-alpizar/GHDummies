@@ -164,38 +164,10 @@ namespace GHDummies.XRay
             }
             else
             {
-                // Zona interior donde va el dibujo (y hacia arriba, como en Rhino).
+                // Zona interior donde va el dibujo.
                 float m = 6f * u;
-                float x0 = rect.X + m, y0 = rect.Y + m, w = rect.Width - 2 * m, h = rect.Height - 2 * m;
-                PointF Map(PointF q) => new PointF(x0 + q.X * w, y0 + (1 - q.Y) * h);
-
-                float lineW = t.Bars ? Math.Max(0.6f * u, w / Math.Max(1, t.Lines.Count) * 0.45f) : 0.75f * u;
-                using (var pen = new Pen(c, lineW) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    if (t.Bars) { pen.StartCap = LineCap.Flat; pen.EndCap = LineCap.Flat; }
-                    foreach (PointF[] line in t.Lines)
-                    {
-                        if (line.Length < 2) continue;
-                        g.DrawLines(pen, Array.ConvertAll(line, Map));
-                    }
-                }
-
-                int nDots = t.Dots.Count + t.Hollow.Count;
-                float r0 = nDots > 60 ? 0.6f * u : nDots > 25 ? 0.85f * u : nDots > 12 ? 1.25f * u : 1.6f * u;
-                using (var fill = new SolidBrush(c))
-                using (var ring = new Pen(c, 0.5f * u))
-                {
-                    foreach (PointF q in t.Dots)
-                    {
-                        PointF s = Map(q);
-                        g.FillEllipse(fill, s.X - r0, s.Y - r0, 2 * r0, 2 * r0);
-                    }
-                    foreach (PointF q in t.Hollow)
-                    {
-                        PointF s = Map(q);
-                        g.DrawEllipse(ring, s.X - r0, s.Y - r0, 2 * r0, 2 * r0);
-                    }
-                }
+                var area = new RectangleF(rect.X + m, rect.Y + m, rect.Width - 2 * m, rect.Height - 2 * m);
+                WireThumbnail.Draw(g, t, area, c, u);
             }
 
             // Con zoom: texto debajo del cuadro ("244 points"), como los detalles extra de un componente.

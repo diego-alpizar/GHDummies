@@ -36,6 +36,7 @@ namespace GHDummies
             SuggestionController.Attach(canvas); // fase 3: sugerencias semitransparentes
             XRay.WireInspector.Attach(canvas);   // F4a: Rayos X de cables (etiqueta de tipo y conteo)
             XRay.WireParticles.Attach(canvas);   // F4a: particulas por tipo (despues del inspector: se dibujan encima)
+            XRay.ProcessWidget.Attach(canvas);   // F4a: widget "Process" abajo a la derecha (flechas ‹ ›)
         }
     }
 }

@@ -43,7 +43,7 @@ Repo: `https://github.com/diego-alpizar/GHDummies` (rama única `master`).
 | F1 | Video-tooltips | Diego | ✅ hecha |
 | F2 | Autocompletado semitransparente | Diego | ✅ hecha |
 | F3 | Ayuda de errores con Claude | Diego | ⏸ pospuesta: al final, solo si sobra tiempo (puede quedar fuera) |
-| F4 | Rayos X + widget "Proceso" | Diego | ⏳ ahora (nivel básico) |
+| F4 | Rayos X + widget "Proceso" | Diego | ✅ F4a hecha (F4b = trabajo futuro) |
 | F5 | Ventana "Secuencia" | Álvaro | ⏳ hoy |
 | — | Clips (estilo gráfico nuevo, sección 6) | Álvaro | ⏳ hoy, **primero** |
 
@@ -62,6 +62,8 @@ Al pasar el cursor sobre un input u output aparecen 2–3 componentes sugeridos,
 
 ### F4 · Rayos X + widget "Proceso" ⏳
 > **Textos en pantalla en inglés** (etiquetas, widget): "312 points", "3 branches × 5", "1 domain: from a to b", "1 closed curve". Los comentarios del código siguen en español.
+>
+> **Cómo quedó F4a (hecha):** `WireInspector` (cable bajo el cursor + etiqueta) · `WireLabel` (tipo y conteo) · `WireThumbnail` + `WireParticles` (por el cable viaja una **miniatura real** de lo que lleva, resumida en 4×4, con zoom semántico: más zoom = más grande y más detalle + texto; velocidad constante, de la salida a la entrada) · `ProcessOrder` (orden topológico) · `ProcessWidget` + `ProcessPanel`: el widget "Process" es una **ventanita flotante propia** (no un `GH_Widget`, para poder moverla también encima de las barras de herramientas). Se mueve, cambia de tamaño, se contrae a un circulito, muestra el modelo **completo** y las flechas ‹ › resaltan cada paso en el canvas.
 
 Objetivo: **ver qué fluye por cada cable**. Hoy Grasshopper solo dibuja los cables como línea sencilla, doble o punteada.
 

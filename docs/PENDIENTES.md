@@ -16,7 +16,7 @@ Actualizado: martes 8 de diciembre, 16:10.
 - [ ] Abrir Rhino 8 y comprobar que el plugin sigue funcionando igual después de la reorganización. Ya se verificó que compila: 0 errores.
 
 ## Diego — hoy (en Claude Code)
-- [ ] "Haz la función F4a completa del CLAUDE.md…" (Rayos X básico + widget Proceso). **← ahora**
+- [x] F4a completa: Rayos X de cables (etiqueta + miniaturas que viajan) y widget Process flotante.
 - [ ] Agregar las sugerencias de la demo a `data/suggestions.json` (CLAUDE.md §12.2).
 - [ ] Cuando Álvaro termine F5: agregar `SequenceWindow.Attach(canvas);` en `Core/Loader.cs`.
 - [ ] README en `docs/` (modelo: README de Termite).
