@@ -43,6 +43,8 @@
     <None Update="data\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- El script de Python no forma parte del plugin -->
     <None Remove="scripts\**" />
+    <!-- Iconos finales de los botones (Logo.png, ClipPreview.png, ...). Si faltan, se dibujan provisionales -->
+    <EmbeddedResource Include="Resources\Icons\*.png" />
   </ItemGroup>
 
 </Project>
