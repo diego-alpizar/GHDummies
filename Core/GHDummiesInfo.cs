@@ -10,7 +10,7 @@ namespace GHDummies
     {
         public override string Name => "GHDummies";
 
-        public override Bitmap Icon => null;
+        public override Bitmap Icon => GHDummies.Toolbar.ToolbarIcons.Logo(); // buho 24x24 (Resources/Icons/Logo.png)
 
         public override string Description =>
             "Ayudante para principiantes: video-tooltips, sugerencias, ayuda de errores, rayos X y secuencia.";

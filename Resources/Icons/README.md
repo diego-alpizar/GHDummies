@@ -1,6 +1,8 @@
 # Resources/Icons — iconos de GHDummies
 
-Pon aquí los PNG finales con **exactamente** estos nombres. Se embeben solos al compilar (ver `GHDummies.csproj`). Mientras no existan, el plugin dibuja iconos provisionales.
+✅ **Iconos finales listos** (8 de diciembre). Los originales en alta resolución (SVG y PNG) están en `docs/branding/`.
+
+PNG finales con **exactamente** estos nombres. Se embeben solos al compilar (ver `GHDummies.csproj`). Mientras no existan, el plugin dibuja iconos provisionales.
 
 | Archivo | Tamaño | Uso |
 |---|---|---|
