@@ -29,12 +29,19 @@ namespace GHDummies.Toolbar
             {
                 tries++;
                 Form editor = canvas.FindForm();
-                if (editor != null && editor.IsHandleCreated)
+                // Esperar a que la ventana de Grasshopper ya este VISIBLE: antes de eso
+                // sus barras existen pero estan ocultas y no se pueden encontrar bien.
+                if (editor != null && editor.IsHandleCreated && editor.Visible)
                 {
                     timer.Stop(); timer.Dispose();
-                    Install(editor);
+                    try { Install(editor); }
+                    catch (Exception ex) { Rhino.RhinoApp.WriteLine("GHDummies: error al poner los botones: " + ex.Message); }
                 }
-                else if (tries > 60) { timer.Stop(); timer.Dispose(); }
+                else if (tries > 200) // ~60 s
+                {
+                    timer.Stop(); timer.Dispose();
+                    Rhino.RhinoApp.WriteLine("GHDummies: no se encontro la ventana de Grasshopper para poner los botones.");
+                }
             };
             timer.Start();
         }
@@ -55,7 +62,12 @@ namespace GHDummies.Toolbar
         private static void AddToolbarButtons(Form editor)
         {
             ToolStrip bar = FindCanvasToolbar(editor);
-            if (bar == null) return; // si no se encuentra, queda al menos el menu
+            if (bar == null)
+            {
+                Rhino.RhinoApp.WriteLine("GHDummies: no se encontro la barra del canvas; los botones quedan solo en el menu GHDummies.");
+                return;
+            }
+            Rhino.RhinoApp.WriteLine("GHDummies: botones agregados a la barra del canvas (" + bar.Name + ", " + bar.Items.Count + " elementos).");
 
             bar.Items.Add(new ToolStripSeparator());
             bar.Items.Add(new ToolStripLabel
@@ -87,7 +99,7 @@ namespace GHDummies.Toolbar
         {
             return AllControls(root)
                 .OfType<ToolStrip>()
-                .Where(t => !(t is MenuStrip) && !(t is StatusStrip) && t.Visible)
+                .Where(t => !(t is MenuStrip) && !(t is StatusStrip) && !(t is ToolStripDropDown))
                 .OrderByDescending(t => t.Items.Count)
                 .FirstOrDefault();
         }
@@ -105,7 +117,11 @@ namespace GHDummies.Toolbar
         private static void AddMenu(Form editor)
         {
             MenuStrip menu = editor.MainMenuStrip ?? AllControls(editor).OfType<MenuStrip>().FirstOrDefault();
-            if (menu == null) return;
+            if (menu == null)
+            {
+                Rhino.RhinoApp.WriteLine("GHDummies: no se encontro la barra de menus.");
+                return;
+            }
 
             var root = new ToolStripMenuItem("GHDummies") { Image = ToolbarIcons.Logo() };
             foreach (Feature f in All)
@@ -129,6 +145,7 @@ namespace GHDummies.Toolbar
             root.DropDownItems.Add(allOff);
 
             menu.Items.Add(root);
+            Rhino.RhinoApp.WriteLine("GHDummies: menu GHDummies agregado.");
         }
 
         // Boton hundido + palomita en el menu = funcion prendida.
