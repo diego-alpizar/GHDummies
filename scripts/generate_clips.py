@@ -735,6 +735,161 @@ def clip_random(t):
     return items
 
 
+# ---------------------------------------------------------------------------
+# Clips de la demo (ventana Sequence): usan la forma real de docs/demo/demo_circulos.gh.
+# Se guardan aparte, en clips/Demo.<Nombre>. Los demas pasos usan su clip generico.
+# ---------------------------------------------------------------------------
+
+def demo_points(z=0.2):
+    """Los 6 puntos de la demo, a escala 1:5 y centrados."""
+    return [P(x, y, z) for x, y in [(0, -4.5), (3, -4.5), (4, -2.5), (4, 1.5), (2, 4.5), (0, 4.5)]]
+
+
+def demo_half(z=0.2):
+    return rg.NurbsCurve.Create(False, 3, pts_list(demo_points(z)))
+
+
+def mirrored(curve):
+    c = curve.DuplicateCurve()
+    c.Transform(rg.Transform.Mirror(rg.Plane.WorldYZ))
+    return c
+
+
+def demo_outline(z=0.2):
+    half = demo_half(z)
+    return rg.Curve.JoinCurves(crv_list([half, mirrored(half)]), 0.01)[0]
+
+
+def hex_points(size, rx, ry, z=0.25):
+    """Centros de una rejilla hexagonal (size = radio de cada celda)."""
+    dx, dy = size * 1.5, size * math.sqrt(3)
+    pts = []
+    for i in range(-int(rx / dx), int(rx / dx) + 1):
+        for j in range(-int(ry / dy) - 1, int(ry / dy) + 2):
+            y = dy * (j + (0.5 if i % 2 else 0.0))
+            if abs(y) <= ry:
+                pts.append(P(i * dx, y, z))
+    return pts
+
+
+def demo_grid(crv):
+    """La rejilla de puntos de la demo, sin los que caen justo sobre el borde."""
+    return [p for p in hex_points(0.95, 4.4, 4.6) if p.DistanceTo(closest(crv, p)) > 0.4]
+
+
+def demo_point(t):
+    return [(ball(p, 0.36 * phase(t, i * 0.14, i * 0.14 + 0.28)), SOLID) for i, p in enumerate(demo_points(0.36))]
+
+
+def demo_nurbs_curve(t):
+    pts = demo_points(0.3)
+    items = [(ball(p, 0.28), IN) for p in pts]
+    for a, b in zip(pts[:-1], pts[1:]):
+        items += dashed(a, b, 6, 0.03)
+    items.append((pipe(partial(demo_half(0.3), phase(t, 0.1, 1)), 0.13), SOLID))
+    return items
+
+
+def demo_mirror(t):
+    half = demo_half()
+    items = dashed(P(0, -5.2, 0.05), P(0, 5.2, 0.05), 14)
+    items.append((pipe(half, 0.12), IN))
+    k = phase(t, 0.1, 0.95)
+    if k > 0.01:
+        # La copia da la vuelta sobre el eje, como una pagina.
+        copy = half.DuplicateCurve()
+        copy.Rotate(-math.pi * k, rg.Vector3d.YAxis, P(0, 0, 0.2))
+        items.append((pipe(copy, 0.13), SOLID))
+    return items
+
+
+def demo_join_curves(t):
+    gap = 1.0 * (1 - phase(t, 0.1, 0.6))
+    half, other = demo_half(), mirrored(demo_half())
+    half.Translate(gap, 0, 0)
+    other.Translate(-gap, 0, 0)
+    if t < 0.62:
+        return [(pipe(half, 0.12), IN), (pipe(other, 0.12), IN)]
+    r = 0.14 + 0.1 * math.sin(math.pi * phase(t, 0.62, 1))   # "pulso" al unirse
+    return [(pipe(demo_outline(), r), SOLID)]
+
+
+def demo_bounding_box(t):
+    crv = demo_outline(0)
+    crv.Scale(0.75)
+    bb = crv.GetBoundingBox(True)
+    items = [(extruded(crv, 2.2), IN)]
+    h = 2.4 * phase(t, 0.1, 0.95)
+    if h > 0.05:
+        items.append((solid_box(bb.Min.X, bb.Max.X, bb.Min.Y, bb.Max.Y, 0, h), GLASS))
+    return items
+
+
+def demo_hexagonal(t):
+    items = []
+    for c in hex_points(1.1, 3.4, 3.2, 0.02):
+        start = 0.6 * math.hypot(c.X, c.Y) / 5.7   # del centro hacia afuera
+        k = phase(t, start, start + 0.35)
+        if k < 0.02:
+            continue
+        ring = [P(c.X + 0.97 * k * math.cos(m * math.pi / 3), c.Y + 0.97 * k * math.sin(m * math.pi / 3), 0.02) for m in range(7)]
+        items.append((extruded(rg.PolylineCurve(pts_list(ring)), 0.12), GLASS))
+        items.append((ball(P(c.X, c.Y, 0.3), 0.19 * k), SOLID))
+    return items
+
+
+def demo_point_in_curve(t):
+    crv = demo_outline()
+    items = [(pipe(crv, 0.1), IN)]
+    for p in demo_grid(crv):
+        start = 0.1 + 0.6 * (p.X + p.Y + 9) / 18.0   # barrido de izquierda a derecha
+        k = phase(t, start, start + 0.2) if is_inside(crv, p) else 0
+        items.append((ball(p, 0.19 + 0.08 * k), SOLID if k > 0.02 else IN))
+    return items
+
+
+def demo_cull_pattern(t):
+    crv = demo_outline()
+    items = []
+    for p in demo_grid(crv):
+        if is_inside(crv, p):
+            items.append((ball(p, 0.27), SOLID))
+        else:
+            start = 0.1 + 0.5 * (p.X + p.Y + 9) / 18.0
+            items.append((ball(p, 0.24 * (1 - phase(t, start, start + 0.3))), IN))
+    return items
+
+
+def demo_curve_closest_point(t):
+    crv = demo_outline()
+    items = [(pipe(crv, 0.1), IN)]
+    k = phase(t, 0.1, 0.9)
+    for p in hex_points(1.5, 4.2, 4.6):
+        if not is_inside(crv, p):
+            continue
+        q = closest(crv, p)
+        if p.DistanceTo(q) < 0.5:
+            continue
+        end = p + (q - p) * k
+        items += [(ball(p, 0.24), IN), (seg(p, end, 0.07), SOLID)]
+        if k > 0.02:
+            items.append((ball(end, 0.2), SOLID))
+    return items
+
+
+def demo_circle(t):
+    crv = demo_outline()
+    data = [(p, p.DistanceTo(closest(crv, p))) for p in demo_grid(crv) if is_inside(crv, p)]
+    far = max(d for _, d in data)
+    items = [(pipe(crv, 0.05), IN)]
+    for p, d in data:
+        r = (0.22 + 0.55 * d / far) * phase(t, 0.1, 0.95)
+        items.append((ball(p, 0.13), IN))
+        if r > 0.08:
+            items.append((pipe(rg.Circle(rg.Plane(p, rg.Vector3d.ZAxis), r).ToNurbsCurve(), 0.07), SOLID))
+    return items
+
+
 # Clips de numeros y listas: se ven de frente, como una grafica.
 FRONT = ["Cull Pattern", "Bounds", "Remap Numbers", "Graph Mapper", "Series", "Range", "Random"]
 
@@ -782,6 +937,17 @@ CLIPS = [
     ("Range", clip_range),
     ("Multiplication", clip_multiplication),
     ("Random", clip_random),
+    # Demo (ventana Sequence). "Demo:X" se guarda en clips/Demo.X
+    ("Demo:Point", demo_point),
+    ("Demo:Nurbs Curve", demo_nurbs_curve),
+    ("Demo:Mirror", demo_mirror),
+    ("Demo:Join Curves", demo_join_curves),
+    ("Demo:Bounding Box", demo_bounding_box),
+    ("Demo:Hexagonal", demo_hexagonal),
+    ("Demo:Point In Curve", demo_point_in_curve),
+    ("Demo:Cull Pattern", demo_cull_pattern),
+    ("Demo:Curve Closest Point", demo_curve_closest_point),
+    ("Demo:Circle", demo_circle),
 ]
 
 
