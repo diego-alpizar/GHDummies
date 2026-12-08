@@ -6,13 +6,17 @@ using System.Linq;
 using System.Windows.Forms;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Data;
+using Grasshopper.Kernel.Types;
+using Rhino.Geometry;
+using Point = System.Drawing.Point;
 using GHDummies.Hover;
 
 namespace GHDummies.XRay
 {
     // F4a (parte c): "Process". Controla QUE se muestra y el recorrido paso a paso;
     // la ventanita flotante que lo dibuja esta en ProcessPanel.cs.
-    //  - Lo activo = el ultimo cable o componente bajo el cursor, o el paso actual de las flechas ‹ ›.
+    //  - Lo activo = el ultimo componente bajo el cursor (los cables NO lo cambian), o el paso actual de las flechas ‹ ›.
     //  - El paso actual se resalta en el canvas (borde azul + numero).
     public static class ProcessWidget
     {
@@ -23,9 +27,7 @@ namespace GHDummies.XRay
         private static ProcessPanel _panel;
 
         // Que se esta mostrando.
-        private static Wire _wire;                // un cable...
-        private static IGH_DocumentObject _obj;   // ...o un componente / param suelto
-        private static IGH_Param _param;          // ...o un input/output concreto de _obj
+        private static IGH_DocumentObject _obj;   // un componente o param suelto
         private static bool _fromStep;            // true = lo eligieron las flechas (se resalta en el canvas)
 
         public static int StepIndex { get; private set; } = -1;   // -1 = ninguno
@@ -41,9 +43,8 @@ namespace GHDummies.XRay
             if (canvas == null || canvas == _canvas) return;
             _canvas = canvas;
 
-            WireInspector.WireChanged += OnWireChanged;
             HoverTracker.HoverChanged += OnHoverChanged;
-            canvas.DocumentChanged += (s, e) => { _wire = null; _obj = null; _param = null; StepIndex = -1; Dirty(); };
+            canvas.DocumentChanged += (s, e) => { _obj = null; StepIndex = -1; Dirty(); };
             canvas.CanvasPostPaintObjects += PaintStepHighlight;
             // La ventanita se crea cuando el canvas ya esta dentro de la ventana de Grasshopper.
             canvas.CanvasPostPaintWidgets += c => EnsurePanel();
@@ -64,20 +65,14 @@ namespace GHDummies.XRay
         // Que esta activo
         // ------------------------------------------------------------------
 
-        private static void OnWireChanged(Wire w)
-        {
-            if (w == null) return; // al salir del cable se queda mostrando lo ultimo
-            _wire = w; _obj = null; _param = null; _fromStep = false;
-            SyncStep(w.Source.Attributes?.GetTopLevel?.DocObject);
-            Dirty();
-        }
-
+        // Solo los componentes cambian lo que se muestra. Al salir (o pasar por un cable) se queda lo ultimo.
+        // Sus inputs y outputs cuentan como el componente: asi no cambia al cruzar el borde.
         private static void OnHoverChanged(HoverInfo info)
         {
             if (info == null || info.Kind == HoverKind.None || info.Owner == null) return;
-            _wire = null;
+            if (info.Owner.Name == "Relay") return; // un Relay es parte del cable
+            if (info.Owner == _obj && !_fromStep) return; // seguimos en el mismo componente
             _obj = info.Owner;
-            _param = info.Kind == HoverKind.Component ? null : info.Param;
             _fromStep = false;
             SyncStep(info.Owner);
             Dirty();
@@ -100,7 +95,7 @@ namespace GHDummies.XRay
             if (StepIndex < 0) StepIndex = dir > 0 ? 0 : order.Count - 1;
             else StepIndex = Math.Max(0, Math.Min(order.Count - 1, StepIndex + dir));
 
-            _obj = order[StepIndex]; _param = null; _wire = null; _fromStep = true;
+            _obj = order[StepIndex]; _fromStep = true;
             EnsureVisible(_obj);
             Dirty();
         }
@@ -150,27 +145,15 @@ namespace GHDummies.XRay
             var d = new ProcessDisplay();
             var parms = new List<IGH_Param>();
 
-            if (_wire != null)
-            {
-                string from = _wire.Source.Attributes?.GetTopLevel?.DocObject?.Name ?? _wire.Source.Name;
-                string to = _wire.Target.Attributes?.GetTopLevel?.DocObject?.Name ?? _wire.Target.Name;
-                d.Title = from + "  →  " + to;
-                parms.Add(_wire.Source);
-            }
-            else if (_obj != null)
+            if (_obj != null)
             {
                 d.Title = _obj.Name;
-                if (_param != null && _param != _obj)
-                {
-                    d.Title += " · " + _param.NickName;
-                    parms.Add(_param);
-                }
-                else if (_obj is IGH_Component comp) parms.AddRange(comp.Params.Output);
+                if (_obj is IGH_Component comp) parms.AddRange(comp.Params.Output);
                 else if (_obj is IGH_Param p) parms.Add(p);
             }
             else
             {
-                d.Title = "Hover a wire or use ‹ ›";
+                d.Title = "Hover a component or use ‹ ›";
                 return d;
             }
 
@@ -203,7 +186,37 @@ namespace GHDummies.XRay
                 d.Caption = parms.Count > 1 ? main.NickName + ": " + wd.Line1 : wd.Line1;
                 d.Caption2 = wd.Line2;
             }
+
+            // Curve Closest Point: mostrar tambien la curva y la distancia de cada punto.
+            if (_obj is IGH_Component ccp && ccp.Name == "Curve Closest Point")
+            {
+                try { ShowClosest(d, ccp); } catch { } // si algo raro falla, queda el dibujo normal
+            }
             return d;
+        }
+
+        private static void ShowClosest(ProcessDisplay d, IGH_Component comp)
+        {
+            IGH_Structure from = comp.Params.Input[0].VolatileData, to = comp.Params.Output[0].VolatileData;
+            if (from == null || to == null || from.PathCount == 0) return;
+
+            // Emparejar como Grasshopper: rama con rama e item con item (si falta uno, se repite el ultimo).
+            var pairs = new List<(Point3d, Point3d)>();
+            for (int i = 0; i < to.PathCount; i++)
+            {
+                var a = from.get_Branch(Math.Min(i, from.PathCount - 1));
+                var z = to.get_Branch(i);
+                for (int k = 0; k < z.Count && a.Count > 0 && pairs.Count < 2000; k++)
+                    if (a[Math.Min(k, a.Count - 1)] is GH_Point p && z[k] is GH_Point q)
+                        pairs.Add((p.Value, q.Value));
+            }
+            var curves = new List<Curve>();
+            foreach (object o in comp.Params.Input[1].VolatileData.AllData(true))
+                if (o is GH_Curve c && c.Value != null) curves.Add(c.Value);
+            if (pairs.Count == 0 || curves.Count == 0) return;
+
+            d.Special = WireThumbnail.BuildClosest(pairs, curves);
+            d.Caption = pairs.Count == 1 ? "1 distance to the curve" : pairs.Count + " distances to the curve";
         }
 
         private static bool IsGeometry(DataKind k) =>
@@ -266,10 +279,12 @@ namespace GHDummies.XRay
         public Color Color = ProcessWidget.Blue;
         public DataKind Kind = DataKind.Empty;
         public List<object> Items = new List<object>();
+        public Thumb Special;   // dibujo propio de un componente (ej. Curve Closest Point)
 
         private readonly Dictionary<int, Thumb> _thumbs = new Dictionary<int, Thumb>();
         public Thumb ThumbFor(int level)
         {
+            if (Special != null) return Special;
             if (Items.Count == 0) return new Thumb();
             if (_thumbs.TryGetValue(level, out Thumb t)) return t;
             try { t = WireThumbnail.Build(Kind, Items, level); } catch { t = new Thumb(); }

@@ -18,7 +18,9 @@ namespace GHDummies.XRay
         public List<PointF> Hollow = new List<PointF>();     // puntos vacios (ej. "afuera" = 0)
         public bool Bars;                                     // true = Lines son barras (mas gruesas)
         public string Text;                                   // si no hay dibujo: texto corto ("3.84", "[0,2.5]")
-        public bool IsEmpty => Lines.Count == 0 && Dots.Count == 0 && Hollow.Count == 0 && string.IsNullOrEmpty(Text);
+        // Capas con su propio color (dibujos especiales, ej. Curve Closest Point). Se dibujan en orden.
+        public List<(Thumb thumb, Color color)> Layers = new List<(Thumb, Color)>();
+        public bool IsEmpty => Layers.Count == 0 && Lines.Count == 0 && Dots.Count == 0 && Hollow.Count == 0 && string.IsNullOrEmpty(Text);
     }
 
     public static class WireThumbnail
@@ -141,6 +143,25 @@ namespace GHDummies.XRay
             return t;
         }
 
+        // Curve Closest Point: la curva, los puntos y una linea de cada punto a su punto mas cercano.
+        public static Thumb BuildClosest(List<(Point3d from, Point3d to)> pairs, List<Curve> curves)
+        {
+            var lines = curves.Select(c => Sample(c, 160)).ToList();
+            foreach (var q in pairs) lines.Add(new List<Point3d> { q.from, q.to });
+
+            // Todo junto se normaliza igual; despues lo separamos en capas con su color.
+            var all = new Thumb();
+            Normalize(all, lines, pairs.Select(q => q.from).ToList());
+
+            var t = new Thumb();
+            t.Layers.Add((new Thumb { Lines = all.Lines.Skip(curves.Count).ToList() },
+                          Color.FromArgb(130, WireLabel.ColorOf(DataKind.Number))));   // distancias
+            t.Layers.Add((new Thumb { Lines = all.Lines.Take(curves.Count).ToList() },
+                          WireLabel.ColorOf(DataKind.Curve)));                        // la curva
+            t.Layers.Add((new Thumb { Dots = all.Dots }, WireLabel.ColorOf(DataKind.Point)));
+            return t;
+        }
+
         // Deja como maximo un elemento por celda: el mas cercano al centro de la celda.
         private static List<T> Bin<T>(List<T> items, Func<T, Point3d> center, BoundingBox bb)
         {
@@ -257,6 +278,8 @@ namespace GHDummies.XRay
         // "dotScale" agranda solo los puntos (el panel Process usa 1.6).
         public static void Draw(Graphics g, Thumb t, RectangleF area, Color c, float u, float dotScale = 1f)
         {
+            foreach (var layer in t.Layers) Draw(g, layer.thumb, area, layer.color, u, dotScale);
+
             float x0 = area.X, y0 = area.Y, w = area.Width, h = area.Height;
             PointF Map(PointF q) => new PointF(x0 + q.X * w, y0 + (1 - q.Y) * h);
 

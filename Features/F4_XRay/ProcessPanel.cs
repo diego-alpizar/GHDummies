@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace GHDummies.XRay
@@ -8,23 +9,24 @@ namespace GHDummies.XRay
     // Ventanita flotante del widget "Process".
     //  - Siempre encima de la ventana de Grasshopper (no de otros programas) y sin robar el teclado.
     //  - Se mueve arrastrandola (por cualquier parte que no sea un boton), tambien encima de las herramientas.
-    //  - Cambia de tamano arrastrando los bordes; el diseno se adapta (textos, detalle de la miniatura...).
+    //  - Cambia de tamano arrastrando los bordes; crece el dibujo, los textos siempre miden lo mismo.
     //  - Boton "–": queda un circulito (que tambien se puede arrastrar); clic para volver a abrir.
-    //  - Si mueves la ventana de Grasshopper, la ventanita se mueve con ella.
+    //  - Si mueves o cambias de tamano la ventana de Grasshopper, la ventanita la sigue
+    //    y nunca se sale de ella.
     public class ProcessPanel : Form
     {
-        // Tamano base del diseno (todo se escala a partir de aqui).
+        // Tamano inicial.
         private const int BaseW = 240, BaseH = 178;
         private const int CollapsedSize = 34;
         private const int Grip = 7; // grosor del borde para cambiar de tamano
-        private static readonly Size MinExpanded = new Size(170, 130); // mas chico ya no cabe el diseno
+        private static readonly Size MinExpanded = new Size(180, 130); // mas chico ya no cabe el diseno
 
         private static readonly Color Ink = Color.FromArgb(32, 36, 46);
         private static readonly Color Line = Color.FromArgb(218, 224, 236);
         private static readonly Color Hot = Color.FromArgb(235, 241, 255);
 
         private readonly Form _owner;
-        private Point _ownerLoc;
+        private Rectangle _ownerBounds;
         private readonly Timer _refresh;
 
         private bool _expanded = true;
@@ -51,8 +53,9 @@ namespace GHDummies.XRay
             Bounds = new Rectangle(corner.X - BaseW, corner.Y - BaseH, BaseW, BaseH);
             UpdateShape();
 
-            _ownerLoc = owner.Location;
-            owner.LocationChanged += OnOwnerMoved;
+            _ownerBounds = owner.Bounds;
+            owner.LocationChanged += OnOwnerChanged;
+            owner.SizeChanged += OnOwnerChanged;
             owner.VisibleChanged += (s, e) => { if (!IsDisposed) Visible = owner.Visible; };
             owner.FormClosed += (s, e) => Close();
 
@@ -62,6 +65,7 @@ namespace GHDummies.XRay
             _refresh.Start();
 
             Show(owner);
+            KeepInside();
         }
 
         // No robar el foco: Grasshopper sigue recibiendo el teclado.
@@ -79,19 +83,55 @@ namespace GHDummies.XRay
             }
         }
 
-        private void OnOwnerMoved(object sender, EventArgs e)
+        // La ventana de Grasshopper se movio o cambio de tamano: seguirla.
+        // Mantenemos la distancia al lado mas cercano (izquierdo o derecho, arriba o abajo).
+        private void OnOwnerChanged(object sender, EventArgs e)
         {
             if (IsDisposed) return;
-            Point now = _owner.Location;
-            // Al minimizar Windows manda la ventana a -32000: no seguir eso.
-            if (now.X > -10000 && _ownerLoc.X > -10000)
-                Location = new Point(Location.X + now.X - _ownerLoc.X, Location.Y + now.Y - _ownerLoc.Y);
-            _ownerLoc = now;
+            // Al minimizar, Windows manda la ventana a -32000: no seguir eso.
+            if (_owner.WindowState == FormWindowState.Minimized || _owner.Left < -10000) return;
+
+            Rectangle was = _ownerBounds, now = _owner.Bounds;
+            if (was == now) return;
+            _ownerBounds = now;
+
+            int left = Left - was.Left, right = was.Right - Right;
+            int top = Top - was.Top, bottom = was.Bottom - Bottom;
+            int x = right < left ? now.Right - right - Width : now.Left + left;
+            int y = bottom < top ? now.Bottom - bottom - Height : now.Top + top;
+            Location = new Point(x, y);
+            KeepInside();
         }
+
+        // La zona permitida: el interior de la ventana de Grasshopper, en pixeles de pantalla.
+        private Rectangle Area => _owner.RectangleToScreen(_owner.ClientRectangle);
+
+        // Mueve un rectangulo lo minimo necesario para que quede dentro de la zona.
+        private static Rectangle Clamp(Rectangle r, Rectangle area)
+        {
+            r.X = Math.Max(area.Left, Math.Min(r.X, area.Right - r.Width));
+            r.Y = Math.Max(area.Top, Math.Min(r.Y, area.Bottom - r.Height));
+            return r;
+        }
+
+        // Nunca fuera de Grasshopper: mover y, si no cabe, hacer mas chica la ventanita.
+        private void KeepInside()
+        {
+            if (IsDisposed || _owner.WindowState == FormWindowState.Minimized) return;
+            Rectangle area = Area, r = Bounds;
+            if (area.Width < CollapsedSize || area.Height < CollapsedSize) return;
+            r.Width = Math.Max(MinimumSize.Width, Math.Min(r.Width, area.Width));
+            r.Height = Math.Max(MinimumSize.Height, Math.Min(r.Height, area.Height));
+            r = Clamp(r, area);
+            if (r != Bounds) Bounds = r;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT { public int Left, Top, Right, Bottom; }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { _refresh?.Dispose(); _owner.LocationChanged -= OnOwnerMoved; }
+            if (disposing) { _refresh?.Dispose(); _owner.LocationChanged -= OnOwnerChanged; _owner.SizeChanged -= OnOwnerChanged; }
             base.Dispose(disposing);
         }
 
@@ -121,7 +161,20 @@ namespace GHDummies.XRay
                 m.Result = (IntPtr)hit;
                 return;
             }
+
+            // Mientras la arrastran: no dejarla salir de la ventana de Grasshopper.
+            const int WM_MOVING = 0x216, WM_EXITSIZEMOVE = 0x232;
+            if (m.Msg == WM_MOVING)
+            {
+                var w = Marshal.PtrToStructure<RECT>(m.LParam);
+                Rectangle r = Clamp(Rectangle.FromLTRB(w.Left, w.Top, w.Right, w.Bottom), Area);
+                w.Left = r.Left; w.Top = r.Top; w.Right = r.Right; w.Bottom = r.Bottom;
+                Marshal.StructureToPtr(w, m.LParam, false);
+                m.Result = (IntPtr)1;
+                return;
+            }
             base.WndProc(ref m);
+            if (m.Msg == WM_EXITSIZEMOVE) KeepInside(); // al terminar de mover o cambiar de tamano
         }
 
         protected override void OnResize(EventArgs e)
@@ -149,24 +202,30 @@ namespace GHDummies.XRay
         private void SetExpanded(bool expanded)
         {
             Point corner = new Point(Right, Bottom);
+            // Leer el tamano ANTES de cambiar MinimumSize: eso ya agranda la ventana
+            // y OnResize guardaria el tamano minimo en vez del que tenia el usuario.
+            Size open = _expandedSize;
             _expanded = expanded;
             MinimumSize = expanded ? MinExpanded : new Size(CollapsedSize, CollapsedSize);
-            Size s = expanded ? _expandedSize : new Size(CollapsedSize, CollapsedSize);
+            Size s = expanded ? open : new Size(CollapsedSize, CollapsedSize);
             Bounds = new Rectangle(corner.X - s.Width, corner.Y - s.Height, s.Width, s.Height);
+            KeepInside();
             UpdateShape();
             Invalidate();
         }
 
         // ------------------------------------------------------------------
-        // Diseno (escala segun el tamano)
+        // Diseno: textos y botones miden siempre lo mismo; solo crece la vista.
         // ------------------------------------------------------------------
 
-        private float S => Math.Max(0.8f, Math.Min(2.2f, Math.Min(Width / (float)BaseW, Height / (float)BaseH)));
+        private const float S = 1f;
 
-        private RectangleF CollapseBtn { get { float s = S; return new RectangleF(Width - 26 * s, 8 * s, 18 * s, 18 * s); } }
-        private RectangleF NextBtn { get { float s = S; return new RectangleF(Width - 32 * s, Height - 27 * s, 22 * s, 20 * s); } }
-        private RectangleF PrevBtn { get { float s = S; return new RectangleF(Width - 56 * s, Height - 27 * s, 22 * s, 20 * s); } }
-        private RectangleF ViewRect { get { float s = S; return new RectangleF(10 * s, 40 * s, Width - 20 * s, Height - 72 * s); } }
+        // Primera fila: PROCESS · 3/16 · ‹ › · (next: ...) · –
+        private static readonly RectangleF StepText = new RectangleF(60, 6, 48, 18);
+        private static readonly RectangleF PrevBtn = new RectangleF(108, 6, 20, 18);
+        private static readonly RectangleF NextBtn = new RectangleF(129, 6, 20, 18);
+        private RectangleF CollapseBtn => new RectangleF(Width - 26, 6, 18, 18);
+        private RectangleF ViewRect => new RectangleF(10, 46, Width - 20, Height - 56);
 
         private string PartAt(Point p)
         {
@@ -189,6 +248,7 @@ namespace GHDummies.XRay
                 Point now = Cursor.Position;
                 if (!_dragging && (Math.Abs(now.X - _pressScreen.X) > 3 || Math.Abs(now.Y - _pressScreen.Y) > 3)) _dragging = true;
                 if (_dragging) Location = new Point(_pressLoc.X + now.X - _pressScreen.X, _pressLoc.Y + now.Y - _pressScreen.Y);
+                if (_dragging) KeepInside();
                 return;
             }
             string part = PartAt(e.Location);
@@ -273,8 +333,8 @@ namespace GHDummies.XRay
             using (var muted = new SolidBrush(ProcessWidget.Muted))
             using (var ink = new SolidBrush(Ink))
             {
-                g.DrawString("PROCESS", small, muted, 11 * s, 7 * s);
-                g.DrawString(d.Title, title, ink, new RectangleF(11 * s, 18 * s, Width - 44 * s, 18 * s), noWrap);
+                g.DrawString("PROCESS", small, muted, 11, 9);
+                g.DrawString(d.Title, title, ink, new RectangleF(10, 24, Width - 20, 19), noWrap);
             }
 
             // Boton contraer "–"
@@ -320,23 +380,22 @@ namespace GHDummies.XRay
                     }
             }
 
-            // Pie: (si es ancha) "next: ..." · "3/16" · flechas ‹ ›
+            // Primera fila: "3/16" · flechas ‹ › · (si cabe) "next: ..."
             var order = ProcessWidget.Order();
             int count = order.Count, step = ProcessWidget.StepIndex;
             string stepText = count == 0 ? "–" : (step >= 0 ? (step + 1) + "/" + count : "–/" + count);
             RectangleF pb = PrevBtn, nb = NextBtn;
-            using (var f = new Font("Segoe UI", 10.5f * s, GraphicsUnit.Pixel))
-            using (var tc = new SolidBrush(ProcessWidget.Muted))
+            using (var f = new Font("Segoe UI Semibold", 10.5f, GraphicsUnit.Pixel))
+            using (var muted = new SolidBrush(ProcessWidget.Muted))
             {
-                SizeF ts = g.MeasureString(stepText, f);
-                float stepX = pb.X - ts.Width - 4 * s;
-                g.DrawString(stepText, f, tc, stepX, pb.Y + (pb.Height - ts.Height) / 2);
+                var right = new StringFormat(noWrap) { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
+                g.DrawString(stepText, f, Brushes.Black, StepText, right);
 
-                if (Width >= 300 * Math.Min(s, 1.3f) && count > 0 && step < count - 1)
+                var nr = new RectangleF(nb.Right + 8, nb.Y, CollapseBtn.X - nb.Right - 14, nb.Height);
+                if (nr.Width > 70 && count > 0 && step < count - 1)
                 {
-                    string next = "next: " + order[Math.Max(0, step + 1)].Name;
-                    var nr = new RectangleF(11 * s, pb.Y + (pb.Height - ts.Height) / 2, stepX - 18 * s, ts.Height);
-                    if (nr.Width > 40) g.DrawString(next, f, tc, nr, noWrap);
+                    var middle = new StringFormat(noWrap) { LineAlignment = StringAlignment.Center };
+                    g.DrawString("next: " + order[Math.Max(0, step + 1)].Name, f, muted, nr, middle);
                 }
             }
             DrawArrow(g, pb, true, _hover == "prev", count > 0 && step != 0, s);
@@ -345,7 +404,7 @@ namespace GHDummies.XRay
 
         private static void DrawThumbInView(Graphics g, ProcessDisplay d, RectangleF v, float s)
         {
-            float side = Math.Min(v.Width, v.Height) - 22 * s;
+            float side = Math.Min(v.Width - 22, v.Height - 36); // deja libre la franja del texto de abajo
             // El panel muestra TODO lo que hay en el modelo (sin resumir).
             Thumb t = d.ThumbFor(WireThumbnail.FullLevel);
 
@@ -373,7 +432,7 @@ namespace GHDummies.XRay
         private static void DrawArrow(Graphics g, RectangleF b, bool left, bool hot, bool enabled, float s)
         {
             if (hot && enabled) using (var hb = new SolidBrush(Hot)) g.FillEllipse(hb, b.X + 1, b.Y, b.Height, b.Height);
-            Color c = !enabled ? Color.FromArgb(205, 210, 222) : hot ? ProcessWidget.Blue : Color.FromArgb(80, 88, 104);
+            Color c = !enabled ? Color.FromArgb(205, 210, 222) : hot ? ProcessWidget.Blue : Color.Black;
             float cx = b.X + 1 + b.Height / 2f, cy = b.Y + b.Height / 2f, a = 3.6f * s;
             using (var pen = new Pen(c, 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             {
