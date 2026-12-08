@@ -5,7 +5,7 @@
 >
 > **Claude:** este documento te pone al día. Lo escribió el Claude que trabaja con Diego. Lee también `CLAUDE.md` (reglas comunes, las 5 funciones, carpetas, arquitectura y estilo gráfico). Álvaro es principiante en programación: explícale paso a paso y dile exactamente qué hacer y qué debería ver. **Responde en el idioma en que te escriba Álvaro.**
 
-Actualizado: **martes 8 de diciembre de 2026, 16:00**. Entrega: **miércoles 9 de diciembre de 2026**.
+Actualizado: **martes 8 de diciembre de 2026, 16:10**. Entrega: **miércoles 9 de diciembre de 2026**.
 
 ---
 
@@ -22,7 +22,7 @@ Actualizado: **martes 8 de diciembre de 2026, 16:00**. Entrega: **miércoles 9 d
 | — | **Clips con el estilo gráfico nuevo** | **Álvaro** | ⏳ primero |
 
 ## 2. Lo que te toca (en este orden)
-1. **Tarea 1: clips con el estilo nuevo.** Rediseñar `scripts/generate_clips.py` y regenerar los 26 clips (22 + 4 que faltan).
+1. **Tarea 1: clips con el estilo nuevo.** Rediseñar `scripts/generate_clips.py` y hacer **primero los 15 clips de la demo oficial** (`CLAUDE.md` §12.1). Después, regenerar los demás.
 2. **Tarea 2: F5, la ventana Secuencia**, en `Features/F5_Sequence/`.
 3. **Tarea 3: editar el video de demo** con las tomas que grabe Diego en su Rhino 8.
 4. **Tarea 4** (si da tiempo): visuales para la presentación (cuadrícula de clips en GIF, capturas).
@@ -103,7 +103,30 @@ Referencia visual (`docs/estilo_clips_referencia.png`): escena isométrica limpi
 | `Number Slider` | riel blanco y una bolita azul que se mueve; la barra sube y baja |
 | `Plane Surface` | un plano blanco y se extiende un rectángulo azul translúcido |
 
-### Inventario de clips (los 26)
+### ⭐ Primero: los 15 clips de la demo oficial (definición "Mirror + círculos")
+La presentación, la demo y el video se hacen con **una sola definición**: `docs/demo/demo_circulos.gh` (ver `CLAUDE.md` §12). Sus componentes necesitan clip, **en este orden de prioridad**:
+
+| # | Componente | Idea del clip (entrada blanca → resultado azul translúcido) |
+|---|---|---|
+| 1 | Point | aparecen 5 esferas azules |
+| 2 | Nurbs Curve | puntos blancos → curva azul suave que pasa cerca de ellos |
+| 3 | Mirror | media forma blanca + eje punteado → aparece la mitad espejada en azul |
+| 4 | Join Curves | dos mitades blancas → se unen en una curva cerrada azul |
+| 5 | Bounding Box | forma blanca → crece una caja azul translúcida que la envuelve |
+| 6 | Box Corners | caja blanca → se encienden sus esquinas como esferas azules |
+| 7 | Distance | dos puntos blancos → línea azul entre ellos con su longitud |
+| 8 | Hexagonal | se llena un área de celdas hexagonales y puntos azules |
+| 9 | Point In Curve | rejilla de puntos + forma → los de adentro azules, los de afuera blancos |
+| 10 | Cull Pattern | los puntos de afuera desaparecen y quedan solo los de adentro |
+| 11 | Curve Closest Point | puntos de adentro → líneas azules cortas hacia el borde |
+| 12 | Bounds | muchas barras de distintas alturas → un intervalo azul de la mínima a la máxima |
+| 13 | Remap Numbers | barras de distintas escalas → se ajustan a una misma altura de 0 a 1 |
+| 14 | Graph Mapper | una recta se curva en S; puntos que suben siguiendo la curva |
+| 15 | Circle | puntos → crecen anillos azules de distintos tamaños |
+
+**Verifica el nombre exacto** de cada componente pasando el cursor en Grasshopper: la carpeta `clips/<Nombre>` debe coincidir. Cuando estén los 15, avísale a Diego.
+
+### Inventario de clips (los 26 genéricos, después de la demo)
 - **Params cubiertos:** Point, Curve, Surface, Mesh, Number, Integer.
 - **Destinos sugeridos:** Line, PolyLine, Voronoi, Loft, Divide Curve, Extrude, Divide Surface, Offset Surface, Mesh Surface, Weld Mesh, Smooth Mesh, Deconstruct Mesh, Series, Range, Multiplication, Random.
 - **Faltan:** Construct Point, Circle, Number Slider, Plane Surface.
@@ -134,18 +157,18 @@ Referencia visual (`docs/estilo_clips_referencia.png`): escena isométrica limpi
 ### Cómo probar
 1. Cierra Rhino → `dotnet build`.
 2. Para probar sin tocar `Core/Loader.cs`: pídele a Diego que agregue la línea `SequenceWindow.Attach(canvas);`, o agrégala **solo en tu copia local sin subirla**.
-3. Rhino 8 → Grasshopper → abre una definición con varios componentes → la ventana muestra los clips en orden → selecciona un componente y se resalta su mini-ventana.
+3. Rhino 8 → Grasshopper → abre `docs/demo/demo_circulos.gh` → la ventana muestra los clips en orden → selecciona un componente y se resalta su mini-ventana.
 
 ---
 
 ## 7. Tarea 3: editar el video de demo
-Diego graba las tomas en su Rhino 8 y te las pasa. Tú cortas, unes y agregas títulos y, si quieren, música libre de derechos. Unos 60–90 s. Guion:
-1. Clip al pasar el cursor sobre un componente (F1).
-2. Sugerencias semitransparentes → clic → se conecta (F2).
-3. Error → "?" → Claude responde → se arregla (F3).
-4. Pasar el cursor sobre cables → etiquetas "312 puntos" + widget Proceso con flechas (F4).
-5. Ventana Secuencia resaltando el componente seleccionado (F5).
-6. Cierre con el nombre del plugin y el link al repo.
+Diego graba las tomas en su Rhino 8 **con la definición de la demo** y te las pasa. Tú cortas, unes y agregas títulos y, si quieren, música libre de derechos. Unos 60–90 s. Guion (`CLAUDE.md` §12.6):
+1. Canvas vacío → Point → pasar el cursor: su clip (F1).
+2. Construir la cadena con sugerencias semitransparentes: Nurbs Curve → Mirror → Join Curves… (F2, acelerado).
+3. Forma sin cerrar → "?" → Claude: "usa Join Curves" → se arregla (F3).
+4. Rayos X en 3–4 cables + Flatten on/off + widget Proceso con flechas (F4).
+5. Ventana Secuencia con todos los clips; seleccionar un componente y se resalta (F5).
+6. Resultado final en Rhino + nombre del plugin + link al repo.
 
 ## 8. Si algo falla
 Copia el mensaje completo (consola del Script Editor, terminal o Grasshopper) y pásaselo a tu Claude. En Rhino 9 los errores probables están en `System.Drawing` o `ViewCapture`.

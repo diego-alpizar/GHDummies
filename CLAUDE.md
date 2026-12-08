@@ -171,7 +171,7 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 - 240×160 px, **24 cuadros a 12 fps** (2 s, loop), la animación termina al 75 % y se queda quieta.
 - Carpeta `clips/<Nombre exacto del componente>/frame_000.png … frame_023.png`.
 - Se generan con `scripts/generate_clips.py` en Rhino (materiales con transparencia + un modo de vista que la soporte, por ejemplo Rendered o un modo propio; verifica que `ViewCapture` respete la transparencia).
-- **Al cambiar el estilo hay que regenerar los 26 clips** (22 actuales + 4 que faltan: Construct Point, Circle, Number Slider, Plane Surface).
+- **Primero los 15 clips de la demo (§12.1).** Después se regeneran los 26 restantes (22 actuales + Construct Point, Number Slider, Plane Surface; Circle ya está en la demo).
 
 ---
 
@@ -189,9 +189,9 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 
 | Cuándo | Diego | Álvaro |
 |---|---|---|
-| Martes tarde | F3 (errores con Claude) | Clips con el estilo nuevo (regenerar los 26) |
+| Martes tarde | F3 (errores con Claude) · sugerencias de la demo (§12.2) | **Clips de la demo (§12.1)** con el estilo nuevo |
 | Martes noche | F4a (Rayos X básico + widget Proceso) · README | F5 (ventana Secuencia) |
-| Martes noche | Graba las tomas del video | Edita el video · visuales de la presentación |
+| Martes noche | Graba las tomas del video con la demo (§12.6) | Edita el video · visuales · regenera los 26 clips restantes |
 | Miércoles mañana | Integración (agrega `SequenceWindow.Attach`), ensayo, push final | Revisión de clips y video |
 
 **Si se acaba el tiempo, se recorta en este orden:** F4b (ya es trabajo futuro) → videos en la barra de herramientas (ya recortado) → widget Proceso → F5 (queda como mockup en la presentación) → sugerencias de input de F2.
@@ -218,3 +218,60 @@ puntos `#7F77DD` · curvas `#D85A30` · números `#1D9E75` · patrón `#BA7517` 
 - **Autodesk / Adobe**: tooltips con video (→ F1; no existen en Grasshopper).
 - **GHPick**: selección inversa desde el viewport (ya existe; no lo hacemos).
 - Mensaje clave: *"Juntamos en un solo plugin para principiantes lo que hoy existe por separado, y agregamos formas nuevas de ver los datos (Rayos X) y el proceso (Secuencia)."*
+
+---
+
+## 12. Demo oficial: definición "Mirror + círculos" (para presentación, demo y video)
+
+**Todo lo que se muestre se hace con esta definición.** El archivo va en `docs/demo/demo_circulos.gh`, con los puntos del componente **Point internalizados** (clic derecho → Internalise data) para que abra sin `.3dm`.
+
+Flujo: `Point → Nurbs Curve → Mirror → Join Curves → Bounding Box → Box Corners → Distance (ancho y alto) → Hexagonal (P con Flatten) → Point In Curve → Cull Pattern → Curve Closest Point → Bounds → Remap Numbers → Graph Mapper → Circle` (+ dos Relay).
+Resultado: círculos en rejilla hexagonal dentro de la forma, grandes al centro y chicos en el borde.
+
+### 12.1 Clips que necesita la demo (Álvaro, PRIORIDAD sobre los demás)
+Point · Nurbs Curve · Mirror · Join Curves · Bounding Box · Box Corners · Distance · Hexagonal · Point In Curve · Cull Pattern · Curve Closest Point · Bounds · Remap Numbers · Graph Mapper · Circle.
+(15 clips con el estilo de la sección 6. **Verificar el nombre exacto** de cada componente en Grasshopper; el nombre de la carpeta debe coincidir.) Los 26 clips actuales se regeneran después.
+
+### 12.2 Sugerencias para F2 en `data/suggestions.json` (Diego)
+Para que la demo se pueda construir "sugerencia por sugerencia":
+
+| Desde (salida) | Sugerir |
+|---|---|
+| Point | Nurbs Curve, Line, PolyLine |
+| Nurbs Curve | Mirror, Join Curves |
+| Mirror | Join Curves |
+| Join Curves | Bounding Box, Point In Curve, Curve Closest Point |
+| Bounding Box | Box Corners |
+| Box Corners | Distance |
+| Distance | Hexagonal |
+| Hexagonal (P) | Point In Curve, Cull Pattern |
+| Point In Curve (R) | Cull Pattern |
+| Cull Pattern | Curve Closest Point, Circle |
+| Curve Closest Point (D) | Bounds, Remap Numbers |
+| Bounds | Remap Numbers |
+| Remap Numbers | Graph Mapper |
+| Graph Mapper | Circle |
+
+Si un componente tiene varias salidas (Hexagonal, Point In Curve, Curve Closest Point), permite claves por salida, por ejemplo `"Hexagonal:P"`, sin romper las claves actuales.
+
+### 12.3 Escenarios de error para F3 (verificar el mensaje exacto en Grasshopper)
+1. **Forma sin cerrar:** conectar la salida de Mirror (sin Join) a Point In Curve o a Curve Closest Point → warning o error → el "?" de Claude debe sugerir **Join Curves** antes.
+2. **Remap sin dominio:** desconectar Bounds de Remap Numbers (o conectar las distancias directo a Graph Mapper) → valores fuera de 0–1 → Claude explica que hay que **normalizar con Bounds + Remap**.
+
+### 12.4 Momentos de F4 (Rayos X) en la demo
+- Cable Join → Bounding Box: "1 curva cerrada".
+- Cable Hexagonal → Point In Curve: "N puntos", y **con y sin el Flatten** (↓): sin Flatten se ve "X ramas × Y" y por qué Bounds/Remap trabajan rama por rama.
+- Cable Point In Curve → Cull Pattern: "N valores: 0 = afuera · 2 = adentro".
+- Cable Bounds → Remap: "1 dominio: de a a b".
+- Widget Proceso con ‹ › recorriendo toda la definición, de los puntos a los círculos.
+
+### 12.5 F5 en la demo
+La ventana Secuencia muestra los 15 componentes en orden con sus clips; al seleccionar Cull Pattern se resalta su mini-ventana.
+
+### 12.6 Guion del video (60–90 s)
+1. Canvas vacío → Point → pasar el cursor: su clip (F1).
+2. Construir la cadena con sugerencias semitransparentes: Nurbs Curve → Mirror → Join Curves… (F2, acelerado).
+3. Error 12.3-1 → "?" → Claude: "usa Join Curves" → se arregla (F3).
+4. Rayos X en 3–4 cables + Flatten on/off + widget Proceso con flechas (F4).
+5. Ventana Secuencia con todos los clips; seleccionar un componente y se resalta (F5).
+6. Resultado final en Rhino + nombre del plugin + link al repo.
