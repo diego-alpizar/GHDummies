@@ -26,8 +26,20 @@ namespace GHDummies.XRay
             using (GraphicsPath path = GH_Painter.ConnectionPath(a, b, GH_WireDirection.right, GH_WireDirection.left))
             {
                 path.Flatten(); // convierte la curva Bezier en muchos segmentos rectos
-                return path.PathPoints;
+                PointF[] pts = path.PathPoints;
+
+                // Grasshopper puede armar la curva de la entrada hacia la salida.
+                // La queremos SIEMPRE de la salida (Source) a la entrada (Target): el sentido del flujo.
+                if (pts.Length > 1 && Sq(pts[0], a) > Sq(pts[pts.Length - 1], a))
+                    Array.Reverse(pts);
+                return pts;
             }
+        }
+
+        private static float Sq(PointF p, PointF q)
+        {
+            float dx = p.X - q.X, dy = p.Y - q.Y;
+            return dx * dx + dy * dy;
         }
     }
 
@@ -69,7 +81,7 @@ namespace GHDummies.XRay
         public static WireDescription CurrentDescription()
         {
             if (Current == null) return null;
-            if (_desc == null || (DateTime.Now - _descTime).TotalMilliseconds > 300)
+            if (_desc == null || (DateTime.Now - _descTime).TotalMilliseconds > 1000)
             {
                 _desc = WireLabel.Describe(Current.Source, Current.Target);
                 _descTime = DateTime.Now;

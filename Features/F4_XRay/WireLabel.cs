@@ -25,6 +25,19 @@ namespace GHDummies.XRay
         public Color Color = Color.Gray;   // color del tipo
         public int Count;                  // numero total de items
         public List<object> Sample = new List<object>(); // algunos items (para las particulas)
+        public List<object> Items = new List<object>(); // todos los items (para las miniaturas)
+
+        // Miniatura segun el nivel de detalle (0 = resumida, 1 = media, 2 = detallada).
+        // Se calcula una sola vez por nivel y se guarda.
+        private readonly Dictionary<int, Thumb> _thumbs = new Dictionary<int, Thumb>();
+        public Thumb ThumbFor(int level)
+        {
+            if (_thumbs.TryGetValue(level, out Thumb t)) return t;
+            try { t = WireThumbnail.Build(Kind, Items, level); }
+            catch { t = new Thumb(); } // si una geometria rara falla, seguimos sin miniatura
+            _thumbs[level] = t;
+            return t;
+        }
     }
 
     // Convierte los datos de un output (param.VolatileData) en una frase corta en espanol.
@@ -124,6 +137,8 @@ namespace GHDummies.XRay
             // Muestra de hasta 12 items repartidos (para las particulas).
             int step = Math.Max(1, items.Count / 12);
             for (int i = 0; i < items.Count && d.Sample.Count < 12; i += step) d.Sample.Add(items[i]);
+
+            d.Items = items;
 
             d.Line1 = MainLine(d.Kind, items);
             d.Line2 = TreeLine(tree);
