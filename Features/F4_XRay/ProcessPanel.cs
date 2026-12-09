@@ -56,7 +56,8 @@ namespace GHDummies.XRay
             _ownerBounds = owner.Bounds;
             owner.LocationChanged += OnOwnerChanged;
             owner.SizeChanged += OnOwnerChanged;
-            owner.VisibleChanged += (s, e) => { if (!IsDisposed) Visible = owner.Visible; };
+            owner.VisibleChanged += (s, e) => ShowIfOn();
+            GHDSettings.Changed += OnSwitch; // boton "Wire X-Ray"
             owner.FormClosed += (s, e) => Close();
 
             // Refrescar una vez por segundo (los datos cambian cuando el script recalcula).
@@ -66,6 +67,21 @@ namespace GHDummies.XRay
 
             Show(owner);
             KeepInside();
+            ShowIfOn();
+        }
+
+        // Process es parte de Wire X-Ray: se ve solo si su boton esta prendido.
+        private void OnSwitch(Feature f, bool on)
+        {
+            if (f == Feature.WireXRay) ShowIfOn();
+        }
+
+        private void ShowIfOn()
+        {
+            if (IsDisposed) return;
+            bool show = _owner.Visible && GHDSettings.IsOn(Feature.WireXRay);
+            if (Visible != show) Visible = show;
+            if (show) KeepInside();
         }
 
         // No robar el foco: Grasshopper sigue recibiendo el teclado.
@@ -131,7 +147,7 @@ namespace GHDummies.XRay
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { _refresh?.Dispose(); _owner.LocationChanged -= OnOwnerChanged; _owner.SizeChanged -= OnOwnerChanged; }
+            if (disposing) { _refresh?.Dispose(); GHDSettings.Changed -= OnSwitch; _owner.LocationChanged -= OnOwnerChanged; _owner.SizeChanged -= OnOwnerChanged; }
             base.Dispose(disposing);
         }
 

@@ -28,6 +28,12 @@ namespace GHDummies.Preview
 
             HoverTracker.HoverChanged += OnHoverChanged;
 
+            // Boton "Clip Preview": al apagarlo se esconde el clip que este a la vista.
+            GHDSettings.Changed += (f, on) =>
+            {
+                if (f == Feature.ClipPreview && !on) { _delay.Stop(); HidePopup(); }
+            };
+
             // Al hacer clic (ej. arrastrar el componente) o zoom, esconder la ventanita.
             canvas.MouseDown += (s, e) => { _delay.Stop(); HidePopup(); };
             canvas.MouseWheel += (s, e) => { _delay.Stop(); HidePopup(); };
@@ -35,6 +41,8 @@ namespace GHDummies.Preview
 
         private static void OnHoverChanged(HoverInfo info)
         {
+            if (!GHDSettings.IsOn(Feature.ClipPreview)) return; // boton apagado
+
             // Fase 3: si el cursor esta sobre una sugerencia, la ventanita muestra SU clip:
             // no la escondemos aunque debajo haya otro componente.
             if (SuggestionController.IsCursorOverGhost()) return;
@@ -69,6 +77,7 @@ namespace GHDummies.Preview
         public static void ShowClip(Clip clip, string title, Rectangle anchorScreen)
         {
             if (clip == null) return;
+            if (!GHDSettings.IsOn(Feature.ClipPreview)) return; // apagado: ningun clip, tampoco en las sugerencias
 
             if (_popup == null || _popup.IsDisposed)
             {

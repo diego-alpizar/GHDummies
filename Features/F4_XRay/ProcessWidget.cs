@@ -237,6 +237,7 @@ namespace GHDummies.XRay
 
         private static void PaintStepHighlight(GH_Canvas canvas)
         {
+            if (!GHDSettings.IsOn(Feature.WireXRay)) return; // boton apagado
             if (!_fromStep || _obj?.Attributes == null) return;
             if (canvas.Document == null || !canvas.Document.Objects.Contains(_obj)) return;
 

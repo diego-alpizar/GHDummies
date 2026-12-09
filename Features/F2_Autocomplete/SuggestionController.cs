@@ -65,6 +65,9 @@ namespace GHDummies.Suggest
             canvas.MouseLeave += (s, e) => Hide();
             canvas.DocumentChanged += (s, e) => Hide();
             canvas.CanvasPostPaintObjects += OnPaint;
+
+            // Boton "Smart Connect": al apagarlo se quitan las sugerencias.
+            GHDSettings.Changed += (f, on) => { if (f == Feature.SmartConnect && !on) Hide(); };
         }
 
         // ¿El cursor esta ahora sobre un fantasma? (PreviewController lo usa para no taparlo).
@@ -81,6 +84,8 @@ namespace GHDummies.Suggest
 
         private static void OnHoverChanged(HoverInfo info)
         {
+            if (!GHDSettings.IsOn(Feature.SmartConnect)) return; // boton apagado
+
             bool isPort = info.Kind == HoverKind.Input || info.Kind == HoverKind.Output;
             if (!isPort)
             {
@@ -109,6 +114,7 @@ namespace GHDummies.Suggest
             HoverInfo info = _pending;
             _pending = null;
             if (info == null || !info.SameAs(HoverTracker.Current)) return;
+            if (!GHDSettings.IsOn(Feature.SmartConnect)) return;
             if (Control.MouseButtons != MouseButtons.None) return; // esta arrastrando algo
 
             Show(info);

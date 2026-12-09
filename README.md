@@ -11,7 +11,7 @@ A Grasshopper plugin for beginners that explains Grasshopper while you use it. I
 | What's in this wire? | **Wire X-Ray** | Rest the mouse on a wire to see what it carries. The Process window shows your geometry step by step |
 | How did I get here? | **Sequence** | Click a component to see the clips of every step up to it |
 
-The buttons are in the Grasshopper toolbar, next to the owl. The Sequence button is connected; the other three are next.
+Each function has an on/off button in the Grasshopper toolbar, next to the owl. The arrow beside Wire X-Ray chooses Play One (the wire under the mouse) or Play All (every wire).
 
 ## Structure
 
@@ -58,7 +58,7 @@ To make the clips again: open a new, empty Rhino file, run `ScriptEditor`, open 
 
 ## Results
 
-- Four working functions.
+- Four working functions with on/off buttons.
 - 39 components with a clip, plus 10 demo clips for Sequence.
 - One full demo: from six points to a pattern of circles.
 

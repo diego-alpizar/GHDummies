@@ -75,6 +75,9 @@ namespace GHDummies.XRay
             canvas.DocumentChanged += (s, e) => SetCurrent(null);
             canvas.CanvasPostPaintWires += OnPaintWires;
             canvas.CanvasPostPaintObjects += OnPaintLabel;
+
+            // Boton "Wire X-Ray": al apagarlo se quita el resaltado.
+            GHDSettings.Changed += (f, on) => { if (f == Feature.WireXRay && !on) SetCurrent(null); };
         }
 
         // Descripcion del cable actual (con cache de 0.3 s, asi se actualiza si cambian los datos).
@@ -100,7 +103,8 @@ namespace GHDummies.XRay
             Wire hit = null;
             // Prioridad: componentes, inputs/outputs y sugerencias de F2 van primero.
             // Tampoco detectamos mientras se arrastra algo (un cable nuevo, un componente...).
-            if (_canvas.Document != null
+            if (GHDSettings.IsOn(Feature.WireXRay)   // boton apagado: no detectar nada
+                && _canvas.Document != null
                 && HoverTracker.Current.Kind == HoverKind.None
                 && !SuggestionController.Active
                 && e.Button == MouseButtons.None)
