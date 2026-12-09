@@ -23,6 +23,7 @@ namespace GHDummies.Sequence
     //  - Cerrada es una barra vertical; clic en la barra para abrir o cerrar.
     //  - Clic en un componente del canvas: muestra los clips desde el paso 1 hasta ese componente
     //    (si es el 5, se ven 5 clips). El orden es el mismo de Process (ProcessOrder).
+    //    Solo cuentan los componentes unidos por cables al elegido; los sueltos no salen.
     //  - Los clips van en una sola fila. Si no caben: rueda del mouse o barra de desplazamiento.
     //  - Siempre mide lo mismo de alto que Process y crece en proporcion con ella. El borde de afuera
     //    cambia el ancho. Se mueve con Process y con Grasshopper.
@@ -317,10 +318,39 @@ namespace GHDummies.Sequence
         {
             if (_canvas?.Document == null) return;
             List<IGH_DocumentObject> order = ProcessWidget.Order();
-            _total = order.Count;
-            int i = _target == null ? -1 : order.IndexOf(_target);
-            if (_target != null && i < 0) { Clear(); return; }   // lo borraron
-            SetItems(order.Take(i + 1).Select(o => new SequenceItem { Name = o.Name, Obj = o }).ToList(), _total);
+            if (_target != null && !order.Contains(_target)) { Clear(); return; }   // lo borraron
+
+            var linked = _target == null ? new HashSet<IGH_DocumentObject>() : ConnectedTo(_target);
+            List<IGH_DocumentObject> steps = order.Where(linked.Contains).ToList();
+            if (steps.Count < 2) steps.Clear();   // el elegido esta suelto: no hay secuencia
+            int i = steps.IndexOf(_target);
+            SetItems(steps.Take(i + 1).Select(o => new SequenceItem { Name = o.Name, Obj = o }).ToList(), steps.Count);
+        }
+
+        // Todo lo que esta unido por cables a "start" (hacia atras o hacia adelante, tambien a traves de Relays).
+        private static HashSet<IGH_DocumentObject> ConnectedTo(IGH_DocumentObject start)
+        {
+            var near = new Dictionary<IGH_DocumentObject, List<IGH_DocumentObject>>();
+            void Link(IGH_DocumentObject a, IGH_DocumentObject b)
+            {
+                if (!near.TryGetValue(a, out var list)) near[a] = list = new List<IGH_DocumentObject>();
+                list.Add(b);
+            }
+            foreach (Wire w in WireInspector.AllWires(_canvas.Document))
+            {
+                IGH_DocumentObject a = w.Source.Attributes?.GetTopLevel?.DocObject, b = w.Target.Attributes?.GetTopLevel?.DocObject;
+                if (a == null || b == null || a == b) continue;
+                Link(a, b);
+                Link(b, a);
+            }
+
+            var found = new HashSet<IGH_DocumentObject> { start };
+            var todo = new Queue<IGH_DocumentObject>(found);
+            while (todo.Count > 0)
+                if (near.TryGetValue(todo.Dequeue(), out var list))
+                    foreach (IGH_DocumentObject o in list)
+                        if (found.Add(o)) todo.Enqueue(o);
+            return found;
         }
 
         private void SetItems(List<SequenceItem> items, int total)
@@ -587,7 +617,7 @@ namespace GHDummies.Sequence
                 using (var f = new Font("Segoe UI", 11f, GraphicsUnit.Pixel))
                 using (var br = new SolidBrush(Muted))
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    g.DrawString("Click a component to see\nthe steps that lead to it", f, br, list, fmt);
+                    g.DrawString(_target != null ? "This component isn't\nconnected to anything yet" : "Click a component to see\nthe steps that lead to it", f, br, list, fmt);
                 return;
             }
 
