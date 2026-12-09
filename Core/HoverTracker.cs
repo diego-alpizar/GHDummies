@@ -119,7 +119,7 @@ namespace GHDummies.Hover
         public static event Action<HoverInfo> HoverChanged;
 
         // Fase 1: mostrar el rectangulo y la etiqueta de depuracion. Se puede apagar despues.
-        public static bool ShowDebugOverlay = true;
+        public static bool ShowDebugOverlay = false;
 
         // Distancia (en unidades del canvas) para considerar que el cursor esta "sobre" un grip.
         private const float GripRadius = 8f;
